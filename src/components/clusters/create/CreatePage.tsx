@@ -37,15 +37,19 @@ import {
   collectParameters,
   deriveSummary,
   DryRunState,
+  getKlioBackupConfigErrors,
   getValidationErrors,
   ImageSource,
   initialFormStateFromSearch,
   instanceCardSelection,
   isStaleObjectStoreSelection,
+  KLIO_PG_HBA_LINE,
+  KlioConfigChoice,
   KVRow,
   RecoveryLinkOptions,
   recoverySearch,
   StartOption,
+  suggestKlioConfig,
   SyncDataDurability,
   SyncMethod,
   TablespaceRow,
@@ -203,6 +207,28 @@ interface TabProps {
   state: ClusterCreateFormState;
   update: UpdateFn;
   newRowId: () => string;
+}
+
+/** The namespace's Klio PluginConfigurations, each with the Clusters already backing up
+ *  through it. `null` while loading. */
+function useKlioConfigChoices(namespace: string): KlioConfigChoice[] | null {
+  const [configs] = PluginConfiguration.useList({ namespace });
+  const [clusters] = Cluster.useList({ namespace });
+  return useMemo(() => {
+    if (configs === null) {
+      return null;
+    }
+    const clustersHere = (clusters ?? []).filter(c => c.getNamespace() === namespace);
+    return configs
+      .filter(pc => pc.getNamespace() === namespace)
+      .map(pc => ({
+        name: pc.getName(),
+        clusterName: pc.clusterName,
+        usedForBackupBy: clustersHere
+          .filter(c => c.referencesKlioConfigAsBackup(pc.getName()))
+          .map(c => c.getName()),
+      }));
+  }, [configs, clusters, namespace]);
 }
 
 function GeneralTab({
@@ -881,7 +907,76 @@ function StorageTab({ state, update, newRowId }: TabProps) {
   );
 }
 
-function BackupTab({ state, update, newRowId }: TabProps) {
+function KlioBackupFields({
+  state,
+  update,
+  choices,
+}: {
+  state: ClusterCreateFormState;
+  update: UpdateFn;
+  choices: KlioConfigChoice[] | null;
+}) {
+  // Pre-select the config made for this cluster (its clusterName is the cluster's name) as
+  // long as the user hasn't picked one.
+  const suggestion = choices ? suggestKlioConfig(state.name, choices) : undefined;
+  useEffect(() => {
+    if (suggestion && !state.backupPluginConfigurationRef) {
+      update({ backupPluginConfigurationRef: suggestion });
+    }
+  }, [suggestion, state.backupPluginConfigurationRef]);
+
+  const selected = choices?.find(c => c.name === state.backupPluginConfigurationRef);
+  const inUseError = choices
+    ? getKlioBackupConfigErrors(state, choices)[0]
+    : undefined;
+
+  return (
+    <>
+      <FormControl fullWidth margin="normal" error={!!inUseError}>
+        <InputLabel id="create-cluster-backup-pluginconfig-label">
+          <RequiredLabel label="Plugin configuration" required />
+        </InputLabel>
+        <Select
+          labelId="create-cluster-backup-pluginconfig-label"
+          label={<RequiredLabel label="Plugin configuration" required />}
+          value={state.backupPluginConfigurationRef}
+          onChange={e => update({ backupPluginConfigurationRef: e.target.value })}
+        >
+          {(choices ?? []).map(choice => (
+            <MenuItem key={choice.name} value={choice.name}>
+              {choice.name} — backs up as &quot;{choice.clusterName}&quot;
+              {choice.usedForBackupBy.length > 0 &&
+                ` (used by ${choice.usedForBackupBy.join(', ')})`}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+      {inUseError && (
+        <Alert severity="error" sx={{ mt: 1 }}>
+          {inUseError} Klio identifies backups by the configuration&apos;s cluster name, and
+          rejects a second cluster streaming under the same one.
+        </Alert>
+      )}
+      {!inUseError && selected && state.name && selected.clusterName !== state.name && (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          Backups will be stored on the Klio server as &quot;{selected.clusterName}&quot;, not
+          &quot;{state.name}&quot;. That works, but make sure no other cluster uses that name.
+        </Alert>
+      )}
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+        Klio streams WAL directly to the server over a local replication connection, so{' '}
+        <code>{KLIO_PG_HBA_LINE}</code> is added to <code>pg_hba</code> automatically.
+      </Typography>
+    </>
+  );
+}
+
+function BackupTab({
+  state,
+  update,
+  newRowId,
+  klioConfigChoices,
+}: TabProps & { klioConfigChoices: KlioConfigChoice[] | null }) {
   const [objectStores] = ObjectStore.useList({ namespace: state.namespace });
   const [snapshotClasses] = VolumeSnapshotClass.useList();
 
@@ -913,6 +1008,7 @@ function BackupTab({ state, update, newRowId }: TabProps) {
               onChange={e => update({ backupKind: e.target.value as BackupKind })}
             >
               <MenuItem value="barman">Barman Cloud plugin — ObjectStore + server</MenuItem>
+              <MenuItem value="klio">Klio plugin — Client Config + server</MenuItem>
               <MenuItem value="custom">Custom CNPG-I plugin — free-form name + parameters</MenuItem>
             </Select>
           </FormControl>
@@ -977,6 +1073,10 @@ function BackupTab({ state, update, newRowId }: TabProps) {
                 </FormControl>
               )}
             </>
+          )}
+
+          {state.backupKind === 'klio' && (
+            <KlioBackupFields state={state} update={update} choices={klioConfigChoices} />
           )}
 
           {state.backupKind === 'custom' && (
@@ -1070,7 +1170,14 @@ export function CreateClusterPage() {
     return originCluster ? buildCloneManifest(originCluster.spec, state) : null;
   }, [state, isClone, originCluster]);
   const summary = useMemo(() => deriveSummary(state), [state]);
-  const errors = useMemo(() => getValidationErrors(state), [state]);
+  const klioConfigChoices = useKlioConfigChoices(state.namespace);
+  const errors = useMemo(
+    () => [
+      ...getValidationErrors(state),
+      ...(!isClone && klioConfigChoices ? getKlioBackupConfigErrors(state, klioConfigChoices) : []),
+    ],
+    [state, isClone, klioConfigChoices]
+  );
   const paramsEmpty = useMemo(() => Object.keys(collectParameters(state)).length === 0, [state]);
   const canSubmit = errors.length === 0 && !submitting && manifest !== null;
 
@@ -1176,7 +1283,9 @@ export function CreateClusterPage() {
           {!isClone && tab === 'postgres' && <PostgresTab {...tabProps} />}
           {!isClone && tab === 'ha' && <HATab {...tabProps} />}
           {!isClone && tab === 'storage' && <StorageTab {...tabProps} />}
-          {!isClone && tab === 'backup' && <BackupTab {...tabProps} />}
+          {!isClone && tab === 'backup' && (
+            <BackupTab {...tabProps} klioConfigChoices={klioConfigChoices} />
+          )}
           {tab === 'yaml' && (
             <SectionBox headerProps={{ headerStyle: 'normal' }} title="YAML Preview">
               <YamlPreview
@@ -1242,6 +1351,16 @@ export function CreateClusterPage() {
               </Box>
             ))}
           </Box>
+          {errors.length > 0 && (
+            <Alert severity="info" sx={{ mt: 2 }}>
+              Still missing before the cluster can be created:
+              <Box component="ul" sx={{ m: 0, pl: 2 }}>
+                {errors.map(err => (
+                  <li key={err}>{err}</li>
+                ))}
+              </Box>
+            </Alert>
+          )}
           {!isClone && paramsEmpty && (
             <Alert severity="info" sx={{ mt: 2 }}>
               No PostgreSQL parameters set — operator defaults will apply.
