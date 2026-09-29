@@ -21,6 +21,14 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "kubernetes-sigs/headlamp",
       "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Bump image defaults marked with a `// renovate: datasource=docker` comment in the plugin sources",
+      "managerFilePatterns": ["/^src/.+\\.tsx?$/"],
+      "matchStrings": [
+        "// renovate: datasource=(?<datasource>[a-z-]+)\\s+export const \\w+ = '(?<depName>[^':]+):(?<currentValue>[^']+)';"
+      ]
     }
   ]
 }

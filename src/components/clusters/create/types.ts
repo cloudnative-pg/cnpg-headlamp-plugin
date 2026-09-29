@@ -2,6 +2,11 @@ import type { StorageConfiguration } from '../../../resources/cluster';
 
 export const BARMAN_CLOUD_PLUGIN_NAME = 'barman-cloud.cloudnative-pg.io';
 export const KLIO_PLUGIN_NAME = 'klio.cnpg.io';
+
+/** pg_hba entry Klio needs to open a local replication connection and stream WAL to its
+ *  server (Klio docs: Plugin Configuration). Unix socket only, peer-authenticated through
+ *  CNPG's `local` ident map — it opens nothing over the network. Recovery doesn't need it. */
+export const KLIO_PG_HBA_LINE = 'local replication all peer map=local';
 export const DEFAULT_RECOVERY_EXTERNAL_CLUSTER_NAME = 'recovery-source';
 
 // The operator rejects a Cluster that sets both imageName and imageCatalogRef, so the form
@@ -16,7 +21,7 @@ export type StartOption =
   | 'klio-recovery'
   | 'custom-recovery'
   | 'clone-live';
-export type BackupKind = 'barman' | 'custom';
+export type BackupKind = 'barman' | 'klio' | 'custom';
 export type SyncMethod = 'any' | 'first';
 export type SyncDataDurability = 'required' | 'preferred';
 
@@ -84,6 +89,8 @@ export interface ClusterCreateFormState {
   backupServerName: string;
   volumeSnapshotEnabled: boolean;
   volumeSnapshotClassName: string;
+  // Klio-plugin backups: a pluginconfigurations.klio.cnpg.io reference.
+  backupPluginConfigurationRef: string;
   backupPluginName: string;
   backupPluginParams: KVRow[];
   backupIsWalArchiver: boolean;
@@ -129,6 +136,7 @@ export function defaultFormState(): ClusterCreateFormState {
     backupServerName: '',
     volumeSnapshotEnabled: false,
     volumeSnapshotClassName: '',
+    backupPluginConfigurationRef: '',
     backupPluginName: '',
     backupPluginParams: [],
     backupIsWalArchiver: true,
@@ -254,6 +262,52 @@ function collectPluginParams(rows: KVRow[]): Record<string, string> {
   return params;
 }
 
+function usesKlioBackup(state: ClusterCreateFormState): boolean {
+  return state.backupEnabled && state.backupKind === 'klio';
+}
+
+/** What the cluster form needs to know about a Klio PluginConfiguration. */
+export interface KlioConfigChoice {
+  name: string;
+  /** The identity backups are stored under on the Klio server (spec.clusterName). */
+  clusterName: string;
+  /** Other Clusters already using this config for backups. */
+  usedForBackupBy: string[];
+}
+
+/** The config to pre-select for a new cluster: the only one whose clusterName is the
+ *  cluster's own name and that no other Cluster uses yet. */
+export function suggestKlioConfig(
+  clusterName: string,
+  choices: KlioConfigChoice[]
+): string | undefined {
+  const matches = choices.filter(c => c.clusterName === clusterName && c.usedForBackupBy.length === 0);
+  return matches.length === 1 ? matches[0].name : undefined;
+}
+
+/**
+ * Klio identifies a cluster's backups by the config's clusterName alone, so two Clusters
+ * backing up through the same PluginConfiguration would stream under one identity: Klio
+ * rejects the second with a system-ID mismatch.
+ */
+export function getKlioBackupConfigErrors(
+  state: ClusterCreateFormState,
+  choices: KlioConfigChoice[]
+): string[] {
+  if (!usesKlioBackup(state) || !state.backupPluginConfigurationRef) {
+    return [];
+  }
+  const choice = choices.find(c => c.name === state.backupPluginConfigurationRef);
+  const others = (choice?.usedForBackupBy ?? []).filter(name => name !== state.name);
+  return others.length === 0
+    ? []
+    : [
+        `Plugin configuration "${choice!.name}" is already used for backups by Cluster ${others
+          .map(n => `"${n}"`)
+          .join(', ')}: each cluster needs its own.`,
+      ];
+}
+
 // Builds the Cluster manifest from form state — the single source for the YAML preview,
 // dry-run validation and the actual submit so the three can never drift apart.
 export function buildClusterManifest(state: ClusterCreateFormState) {
@@ -275,6 +329,9 @@ export function buildClusterManifest(state: ClusterCreateFormState) {
   const parameters = collectParameters(state);
   if (Object.keys(parameters).length > 0) {
     postgresql.parameters = parameters;
+  }
+  if (usesKlioBackup(state)) {
+    postgresql.pg_hba = [KLIO_PG_HBA_LINE];
   }
   if (Object.keys(postgresql).length > 0) {
     spec.postgresql = postgresql;
@@ -322,6 +379,16 @@ export function buildClusterManifest(state: ClusterCreateFormState) {
           volumeSnapshot: { className: state.volumeSnapshotClassName },
         };
       }
+    } else if (state.backupKind === 'klio' && state.backupPluginConfigurationRef) {
+      // Klio streams WAL directly to the server — never set isWALArchiver for it.
+      spec.plugins = [
+        {
+          name: KLIO_PLUGIN_NAME,
+          parameters: {
+            pluginConfigurationRef: state.backupPluginConfigurationRef,
+          },
+        },
+      ];
     } else if (state.backupKind === 'custom' && state.backupPluginName.trim()) {
       spec.plugins = [
         {
@@ -499,6 +566,10 @@ export function deriveSummary(state: ClusterCreateFormState): ClusterSummary {
     backup =
       state.backupKind === 'barman'
         ? `Enabled (barman${state.volumeSnapshotEnabled ? ' + snapshots' : ''})`
+        : state.backupKind === 'klio'
+        ? `Enabled (klio${
+            state.backupPluginConfigurationRef ? `: ${state.backupPluginConfigurationRef}` : ''
+          })`
         : `Enabled (custom${
             state.backupPluginName.trim() ? `: ${state.backupPluginName.trim()}` : ''
           })`;
@@ -588,6 +659,9 @@ export function getValidationErrors(state: ClusterCreateFormState): string[] {
   }
   if (state.backupEnabled && state.backupKind === 'barman' && !state.backupObjectStoreName) {
     errors.push('Backup ObjectStore is required when Barman backups are enabled.');
+  }
+  if (state.backupEnabled && state.backupKind === 'klio' && !state.backupPluginConfigurationRef) {
+    errors.push('Plugin configuration is required when Klio backups are enabled.');
   }
   if (state.backupEnabled && state.backupKind === 'custom' && !state.backupPluginName.trim()) {
     errors.push('Plugin name is required when custom backups are enabled.');
