@@ -26,7 +26,7 @@ const LOCAL_HOST = 'localhost';
 const POLL_INTERVAL_MS = 4000;
 
 export type InstanceRole = 'primary' | 'standby';
-type ClientTab = 'psql' | 'pgadmin';
+type ClientTab = 'psql' | 'other';
 
 // Shape of the entries Headlamp's backend returns from /portforward/list (the SDK types it as
 // PortForward, but that type isn't reachable from a plugin's import surface).
@@ -250,7 +250,6 @@ function PortForwardDialog({
   clusterName,
   role,
   forward,
-  initialClient,
   onClose,
   onChanged,
 }: {
@@ -258,7 +257,6 @@ function PortForwardDialog({
   clusterName: string;
   role: InstanceRole;
   forward?: PortForwardEntry;
-  initialClient: ClientTab;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -275,7 +273,7 @@ function PortForwardDialog({
   const database = decode(secretData.dbname) ?? 'app';
 
   const [localPort, setLocalPort] = useState('');
-  const [client, setClient] = useState<ClientTab>(initialClient);
+  const [client, setClient] = useState<ClientTab>('psql');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const running = !!forward;
@@ -332,7 +330,10 @@ function PortForwardDialog({
   //   the host's loopback, since Docker itself runs inside a VM.
   // - Linux: plain Docker has no such proxy, but --network=host shares the host's network
   //   namespace directly, making the container's "localhost" the host's loopback.
-  const dockerPsqlMac = `docker run --rm -it postgres:17 psql "${uri.replace(`@${LOCAL_HOST}:`, '@host.docker.internal:')}"`;
+  const dockerPsqlMac = `docker run --rm -it postgres:17 psql "${uri.replace(
+    `@${LOCAL_HOST}:`,
+    '@host.docker.internal:'
+  )}"`;
   const dockerPsqlLinux = `docker run --rm -it --network=host postgres:17 psql "${uri}"`;
   const passwordCommand = `kubectl get secret ${secretName} -n ${namespace} -o jsonpath='{.data.password}' | base64 -d`;
 
@@ -428,9 +429,9 @@ function PortForwardDialog({
             sx={{ minHeight: 40, textTransform: 'none' }}
           />
           <Tab
-            value="pgadmin"
-            label="pgAdmin"
-            icon={<Icon icon="simple-icons:postgresql" width={18} height={18} />}
+            value="other"
+            label="Other clients"
+            icon={<Icon icon="mdi:application-outline" width={18} height={18} />}
             iconPosition="start"
             sx={{ minHeight: 40, textTransform: 'none' }}
           />
@@ -443,35 +444,32 @@ function PortForwardDialog({
           </>
         ) : (
           <>
-            <Box component="ol" sx={{ pl: 2.5, mt: 1.5, mb: 0, typography: 'body2' }}>
-              <li>
-                In pgAdmin, right-click <strong>Servers</strong> and choose{' '}
-                <strong>Register &gt; Server…</strong>.
-              </li>
-              <li>
-                On the <strong>General</strong> tab, give it a name (for example{' '}
-                <code>{clusterName}</code>).
-              </li>
-              <li>
-                On the <strong>Connection</strong> tab, enter the host, port, database, username and
-                password shown above.
-              </li>
-              <li>
-                On the <strong>Parameters</strong> tab, set <strong>SSL mode</strong> to{' '}
-                <code>require</code>.
-              </li>
-              <li>Save. The connection works only while the port-forward is running.</li>
-            </Box>
             <Typography variant="body2" sx={{ mt: 1.5 }}>
-              See the{' '}
+              Any PostgreSQL client (a desktop GUI, an IDE database tool, or an application driver)
+              can connect through the port-forward:
+            </Typography>
+            <Box component="ul" sx={{ pl: 2.5, mt: 1, mb: 0, typography: 'body2' }}>
+              <li>
+                Enter the host, port, database, username and password shown above in the
+                client&apos;s connection settings.
+              </li>
+              <li>
+                Set the SSL mode to <code>require</code>: the instance only accepts encrypted
+                connections.
+              </li>
+              <li>The connection works only while the port-forward is running.</li>
+            </Box>
+            <CodeBlock label="Connection URI" command={uri} />
+            <Typography variant="body2" sx={{ mt: 1.5 }}>
+              Clients that accept a connection string can use the URI above. See the{' '}
               <Link
-                href="https://www.pgadmin.org/docs/pgadmin4/latest/server_dialog.html"
+                href="https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                official pgAdmin documentation
+                PostgreSQL connection string documentation
               </Link>{' '}
-              for the full list of server options.
+              for the full list of parameters.
             </Typography>
           </>
         )}
@@ -501,8 +499,7 @@ export function PortForwardButton({
   forward?: PortForwardEntry;
   onChanged: () => void;
 }) {
-  // Which client tab the dialog opens on; null while it's closed.
-  const [open, setOpen] = useState<ClientTab | null>(null);
+  const [open, setOpen] = useState(false);
   // Fails open until the check resolves; the API still enforces RBAC server-side.
   const [allowed, setAllowed] = useState(true);
 
@@ -529,15 +526,7 @@ export function PortForwardButton({
         <ActionButton
           description={forward ? `Port-forward (localhost:${forward.port})` : 'Port-forward'}
           icon={forward ? 'mdi:lan-connect' : 'mdi:lan-pending'}
-          onClick={() => setOpen('psql')}
-          iconButtonProps={{ disabled: !allowed }}
-        />
-      )}
-      {withAuth(
-        <ActionButton
-          description="Connect with pgAdmin"
-          icon="simple-icons:postgresql"
-          onClick={() => setOpen('pgadmin')}
+          onClick={() => setOpen(true)}
           iconButtonProps={{ disabled: !allowed }}
         />
       )}
@@ -547,8 +536,7 @@ export function PortForwardButton({
           clusterName={clusterName}
           role={role}
           forward={forward}
-          initialClient={open}
-          onClose={() => setOpen(null)}
+          onClose={() => setOpen(false)}
           onChanged={onChanged}
         />
       )}
@@ -609,7 +597,6 @@ function ForwardDialogLoader({
       clusterName={clusterName}
       role={role}
       forward={entry}
-      initialClient="psql"
       onClose={onClose}
       onChanged={onChanged}
     />
