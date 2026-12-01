@@ -1,13 +1,4 @@
-# Demo for the README screenshots and the Logs tab. screenshots/demo.sh creates it; you can
-# also apply it yourself with: kubectl create -f screenshots/cnpg-demo.yaml
-#
-# - Everything is in the cnpg-demo namespace, so it is easy to remove. 'demo.sh teardown'
-#   only deletes a namespace with the label below.
-# - 3 instances with 1Gi each, so the screenshots show replicas. Use 1 instance on a small laptop.
-# - Uses the default storage class. 'demo.sh --storage-class NAME' picks another.
-# - The log settings in the Cluster give the Logs tab connection and autovacuum lines.
-# - The ScheduledBackup uses volume snapshots, so no object store is needed. Without the
-#   VolumeSnapshot CRD the operator rejects it, so 'demo.sh create' leaves it out then.
+# Demo for the README screenshots and the Logs tab.
 apiVersion: v1
 kind: Namespace
 metadata:
