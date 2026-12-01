@@ -144,7 +144,7 @@ Check out production-ready plugins in `node_modules/@kinvolk/headlamp-plugin/off
 - Follow the patterns shown in the example plugins
 - Use TypeScript for type safety
 - Keep plugins focused on a single feature or enhancement
-- Document your plugin's functionality in the README.md
+- Document your plugin's functionality in FEATURES.md (the README stays a short intro)
 
 ## API Documentation
 
