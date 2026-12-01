@@ -50,29 +50,3 @@ mise exec node@26 -- node scripts/cdp-verify.mjs [cluster-name]   # default: kin
 ```
 
 The script exits non-zero if this plugin fails to load or a route renders nothing.
-
-### Regenerating screenshots
-
-The shots in the README are automated — no manual cropping. Seed an "interesting" demo
-namespace once per cluster, then capture:
-
-```bash
-# once per cluster (needs kubectl pointed at the cluster Headlamp shows)
-./screenshots/seed-demo.sh --wait
-
-# each capture run:
-mise exec -- npm start                      # watch build, deploys into Headlamp
-
-# Launch the AppImage with the CDP endpoint enabled (just opening the DevTools
-# *window* (F12) is NOT enough — the script needs the HTTP endpoint):
-./Headlamp-*.AppImage --remote-debugging-port=9222
-# Verify with: curl -s http://localhost:9222/json | head -c 200
-
-mise exec -- npm run screenshots             # writes img/*.png (1440x900 @2x)
-# single shot while iterating:
-# mise exec -- node scripts/cdp-screenshots.mjs my-cluster --only=cluster-detail
-```
-
-Notes: the script reuses the `cdp-verify.mjs` CDP setup (no new dependencies) and
-prefers the demo objects (`cnpg-demo/demo-pg`, `cnpg-demo/demo-db`) so shots are
-stable; without them it falls back to the first row in each list.
