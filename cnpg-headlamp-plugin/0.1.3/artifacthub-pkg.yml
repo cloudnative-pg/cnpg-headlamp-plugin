@@ -1,0 +1,42 @@
+version: "0.1.3"
+name: cnpg-headlamp-plugin
+displayName: CloudNativePG
+createdAt: '2026-09-25T18:20:07Z'
+logoPath: logo/cloudnativepg-portrait-blue.svg
+description: Manage CloudNativePG Clusters, Poolers, Backups, and Databases — directly in Headlamp.
+license: Apache-2.0
+homeURL: https://cloudnative-pg.io
+keywords:
+  - postgresql
+  - postgres
+  - database
+  - cloudnativepg
+  - kubernetes
+  - headlamp
+  - headlamp-plugin
+links:
+  - name: Source
+    url: https://github.com/cloudnative-pg/cnpg-headlamp-plugin
+  - name: Documentation
+    url: https://cloudnative-pg.io/documentation/
+maintainers:
+  - name: CloudNativePG Maintainers
+    email: info@cloudnative-pg.io
+screenshots:
+  - title: Operator status page
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/operator-status.png
+  - title: Cluster list
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-list.png
+  - title: Cluster detail
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-detail.png
+  - title: Cluster creation form
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-form.png
+  - title: Scheduled backups list
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/scheduled-backup-list.png
+  - title: Database detail
+    url: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/database-detail.png
+annotations:
+  headlamp/plugin/archive-url: https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases/download/v0.1.3/cnpg-headlamp-plugin-0.1.3.tar.gz
+  headlamp/plugin/archive-checksum: SHA256:2435788e3ddbc3a08cf202aea1288e24eecda2b88321506e8a4b2eac4a9b2759
+  headlamp/plugin/version-compat: '>=0.42'
+  headlamp/plugin/distro-compat: in-cluster,web,docker-desktop,desktop

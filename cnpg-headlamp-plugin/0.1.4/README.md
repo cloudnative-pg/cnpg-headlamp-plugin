@@ -1,0 +1,81 @@
+[![CloudNativePG](https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/logo/cloudnativepg.svg)](https://cloudnative-pg.io/)
+
+# CNPG Headlamp Plugin
+
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/cnpg-headlamp-plugin)](https://artifacthub.io/packages/search?repo=cnpg-headlamp-plugin)
+
+A [Headlamp](https://headlamp.dev/) plugin for managing and visualizing [CloudNativePG](https://cloudnative-pg.io/) (CNPG) resources — Clusters, Poolers, Backups, Scheduled Backups, and Database objects — directly from the Headlamp UI.
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/operator-status.png" alt="Operator status page" width="400"></td>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-list.png" alt="Cluster list" width="400"></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-detail.png" alt="Cluster detail" width="400"></td>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-form.png" alt="Cluster creation form" width="400"></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/scheduled-backup-list.png" alt="Scheduled backups list" width="400"></td>
+    <td><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/database-detail.png" alt="Database detail" width="400"></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-map.png" alt="Cluster on the Headlamp map" width="400"></td>
+    <td valign="top"><img src="https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/img/cluster-logs.png" alt="Cluster Logs tab" width="400"></td>
+  </tr>
+ </table>
+
+## Features
+
+- **Clusters**: list/detail views, a guided creation form, instance topology, live Postgres and instance-manager logs, live Prometheus metrics, `psql` terminal, port-forwarding, scale, PostgreSQL configuration editing, switchover, fencing, hibernation, Headlamp map integration, and forking a cluster from a live one
+- **Poolers (PgBouncer)**: list/detail views and a guided creation form
+- **Backups** and **Scheduled Backups**: on-demand and cron-scheduled backups (against the Barman Cloud plugin or volume snapshots, not the deprecated in-tree `barmanObjectStore`), with a graphical cron editor and a "trigger now" action
+- **Object Stores**: manage the `ObjectStore` CRs backing the Barman Cloud plugin, see which clusters use each one, and recover a server's backups into a new cluster
+- **Database objects**: list/detail/create views for `Database`, `DatabaseRole`, `Publication`, and `Subscription`
+- **Image Catalogs / Cluster Image Catalogs**: manage available Postgres operand images
+- **Operator status page**: installed CNPG CRDs, operator health, and detected CNPG-i plugins
+
+See [FEATURES.md](FEATURES.md) for the full, detailed feature list.
+
+## Requirements
+
+- Headlamp >= 0.42 (Desktop, in-cluster, web, or Docker Desktop)
+- A Kubernetes cluster with the [CloudNativePG operator](https://cloudnative-pg.io/documentation/current/installation/) installed (the plugin manages CNPG custom resources)
+
+## Installation
+
+### Headlamp Desktop (Plugin Catalog)
+
+1. Open Headlamp and go to the Plugin Catalog
+2. Search for `cnpg-headlamp-plugin` and click **Install**
+3. Reload the UI (via the notification, or Navigation menu > Reload) — a **CloudNativePG** section appears in the sidebar
+
+### Manual install
+
+1. Download the `cnpg-headlamp-plugin-<version>.tar.gz` archive from the [GitHub Releases](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases) page
+2. Install it following the [Headlamp plugin installation documentation](https://headlamp.dev/docs/latest/development/plugins/)
+
+### In-Cluster install
+
+Deploy Headlamp together with the plugin using the example manifest in [`deploy/headlamp-with-cnpg.yaml`](deploy/headlamp-with-cnpg.yaml), which is pinned to the latest released plugin version:
+
+```sh
+kubectl apply -f https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/deploy/headlamp-with-cnpg.yaml
+```
+
+<!-- x-release-please-start-version -->
+
+To install a specific [released plugin version](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases), edit the `ghcr.io/cloudnative-pg/cnpg-headlamp-plugin:v0.1.8` image tag in the manifest.
+
+<!-- x-release-please-end -->
+
+Note: with `-in-cluster`, Headlamp authenticates with its own ServiceAccount, so grant it the RBAC permissions described in the [Headlamp in-cluster documentation](https://headlamp.dev/docs/latest/installation/in-cluster/) and generate a login token for your user (`kubectl create token <serviceaccount>`).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, the live-load
+smoke check, and regenerating screenshots.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE).
