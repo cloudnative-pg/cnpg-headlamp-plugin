@@ -330,11 +330,11 @@ function PortForwardDialog({
   //   the host's loopback, since Docker itself runs inside a VM.
   // - Linux: plain Docker has no such proxy, but --network=host shares the host's network
   //   namespace directly, making the container's "localhost" the host's loopback.
-  const dockerPsqlMac = `docker run --rm -it postgres:17 psql "${uri.replace(
+  const dockerPsqlMac = `docker run --rm -it postgres psql "${uri.replace(
     `@${LOCAL_HOST}:`,
     '@host.docker.internal:'
   )}"`;
-  const dockerPsqlLinux = `docker run --rm -it --network=host postgres:17 psql "${uri}"`;
+  const dockerPsqlLinux = `docker run --rm -it --network=host postgres psql "${uri}"`;
   const passwordCommand = `kubectl get secret ${secretName} -n ${namespace} -o jsonpath='{.data.password}' | base64 -d`;
 
   return (
@@ -454,8 +454,7 @@ function PortForwardDialog({
                 client&apos;s connection settings.
               </li>
               <li>
-                Set the SSL mode to <code>require</code>: the instance only accepts encrypted
-                connections.
+                Set the SSL mode to <code>require</code>.
               </li>
               <li>The connection works only while the port-forward is running.</li>
             </Box>
