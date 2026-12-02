@@ -35,12 +35,12 @@ A [Headlamp](https://headlamp.dev/) plugin for managing and visualizing [CloudNa
 - **Image Catalogs / Cluster Image Catalogs**: manage available Postgres operand images
 - **Operator status page**: installed CNPG CRDs, operator health, and detected CNPG-i plugins
 
-See [FEATURES.md](FEATURES.md) for the full, detailed feature list.
+See [FEATURES.md](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/FEATURES.md) for the full, detailed feature list.
 
 ## Requirements
 
 - Headlamp >= 0.42 (Desktop, in-cluster, web, or Docker Desktop)
-- A Kubernetes cluster with the [CloudNativePG operator](https://cloudnative-pg.io/documentation/current/installation/) installed (the plugin manages CNPG custom resources)
+- A Kubernetes cluster with the [CloudNativePG operator](https://cloudnative-pg.io/docs/devel/installation_upgrade) installed (the plugin manages CNPG custom resources)
 
 ## Installation
 
@@ -57,7 +57,7 @@ See [FEATURES.md](FEATURES.md) for the full, detailed feature list.
 
 ### In-Cluster install
 
-Deploy Headlamp together with the plugin using the example manifest in [`deploy/headlamp-with-cnpg.yaml`](deploy/headlamp-with-cnpg.yaml), which is pinned to the latest released plugin version:
+Deploy Headlamp together with the plugin using the example manifest in [`deploy/headlamp-with-cnpg.yaml`](https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/deploy/headlamp-with-cnpg.yaml), which is pinned to the latest released plugin version:
 
 ```sh
 kubectl apply -f https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/deploy/headlamp-with-cnpg.yaml
@@ -73,9 +73,9 @@ Note: with `-in-cluster`, Headlamp authenticates with its own ServiceAccount, so
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, the live-load
+See [CONTRIBUTING.md](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/CONTRIBUTING.md) for development setup, the live-load
 smoke check, and regenerating screenshots.
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE).
+Licensed under the [Apache License 2.0](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/LICENSE).
