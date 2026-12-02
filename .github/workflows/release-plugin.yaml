@@ -3,8 +3,12 @@ name: Release CNPG Headlamp Plugin
 on:
   # Automatic path: release-please publishes a GitHub release with tag vX.Y.Z,
   # this workflow builds the plugin tarball, attaches it to that release,
-  # and opens a PR updating artifacthub-pkg.yml on main (direct pushes to
-  # main are blocked by branch protection) so ArtifactHub picks it up.
+  # and opens two PRs: one adding a new per-version folder to the
+  # `artifacthub` branch (ArtifactHub's Headlamp-plugin repository kind
+  # reads one artifacthub-pkg.yml per version folder from that branch, not
+  # from git tags) and one aligning package.json on main. Both main and
+  # artifacthub are protected against direct pushes, so both go through a
+  # PR that needs a manual merge to complete the release.
   release:
     types: [published]
   # Manual path: retry a failed run (or cut a release without release-please)
@@ -30,6 +34,12 @@ jobs:
         uses: actions/checkout@v7
         with:
           ref: main
+
+      - name: Checkout artifacthub branch
+        uses: actions/checkout@v7
+        with:
+          ref: artifacthub
+          path: artifacthub-branch
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -80,19 +90,6 @@ jobs:
         id: date
         run: echo "value=$(date +'%Y-%m-%dT%H:%M:%SZ')" >> $GITHUB_OUTPUT
 
-      - name: Update artifacthub-pkg.yml
-        uses: fjogeleit/yaml-update-action@v0.17.0
-        with:
-          valueFile: artifacthub-pkg.yml
-          changes: |
-            {
-              "version": "${{ steps.version.outputs.version }}",
-              "createdAt": "${{ steps.date.outputs.value }}",
-              "annotations[\"headlamp/plugin/archive-url\"]": "https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/${{ steps.version.outputs.tarball }}",
-              "annotations[\"headlamp/plugin/archive-checksum\"]": "SHA256:${{ steps.checksum.outputs.value }}"
-            }
-          commitChange: false
-
       - name: Attach tarball to GitHub release
         uses: softprops/action-gh-release@v3
         with:
@@ -103,23 +100,59 @@ jobs:
           files: ${{ steps.version.outputs.tarball }}
           token: ${{ github.token }}
 
-      # main is protected against direct pushes, so the metadata update goes
-      # through a PR. REPO_PAT (instead of GITHUB_TOKEN) is used so that CI
-      # workflows trigger on the PR and required checks can pass.
-      - name: Open PR with release metadata
+      - name: Render version folder for artifacthub branch
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          DIR="artifacthub-branch/cnpg-headlamp-plugin/${VERSION}"
+          mkdir -p "$DIR"
+          sed \
+            -e "s/VERSION_PLACEHOLDER/${VERSION}/g" \
+            -e "s/CREATED_AT_PLACEHOLDER/${{ steps.date.outputs.value }}/g" \
+            -e "s/CHECKSUM_PLACEHOLDER/${{ steps.checksum.outputs.value }}/g" \
+            artifacthub-branch/cnpg-headlamp-plugin/package.template/artifacthub-pkg.yml.tmpl \
+            > "$DIR/artifacthub-pkg.yml"
+          cp README.md "$DIR/README.md"
+
+      # artifacthub is protected the same way main is, so this also goes
+      # through a PR (REPO_PAT, not GITHUB_TOKEN, so required checks can
+      # run on it). The PR's diff is a single new, fully generated folder
+      # (template + computed version/date/checksum) -- merge it to make
+      # the new version show up on Artifact Hub.
+      - name: Open PR with ArtifactHub metadata
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.REPO_PAT }}
+          path: artifacthub-branch
+          base: artifacthub
+          branch: chore/artifacthub-${{ steps.version.outputs.tag }}
+          delete-branch: true
+          add-paths: |
+            cnpg-headlamp-plugin/${{ steps.version.outputs.version }}
+          signoff: true
+          commit-message: 'chore: add ArtifactHub metadata for ${{ steps.version.outputs.tag }}'
+          title: 'chore: add ArtifactHub metadata for ${{ steps.version.outputs.tag }}'
+          body: |
+            Adds the Artifact Hub package-version folder for
+            `${{ steps.version.outputs.tag }}` (archive URL + SHA256
+            checksum of the published tarball). Merging this PR makes the
+            new version show up on Artifact Hub.
+
+      # main is protected against direct pushes, so the package.json bump
+      # goes through a PR. REPO_PAT (instead of GITHUB_TOKEN) is used so
+      # that CI workflows trigger on the PR and required checks can pass.
+      - name: Open PR aligning package.json
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.REPO_PAT }}
           branch: chore/release-${{ steps.version.outputs.tag }}-metadata
           delete-branch: true
           add-paths: |
-            artifacthub-pkg.yml
             package.json
           signoff: true
           commit-message: 'chore: release ${{ steps.version.outputs.tag }}'
           title: 'chore: release ${{ steps.version.outputs.tag }}'
           body: |
             Automated release metadata for ${{ steps.version.outputs.tag }}:
-            points `artifacthub-pkg.yml` at the published plugin tarball
-            (URL + SHA256 checksum) so ArtifactHub picks up the new version.
-            Merging this PR completes the release.
+            aligns package.json's version. Merging this PR completes the
+            release.
