@@ -46,6 +46,7 @@ import {
   RecoveryLinkOptions,
   recoverySearch,
   StartOption,
+  stripCloneBackupConfig,
   SyncDataDurability,
   SyncMethod,
   TablespaceRow,
@@ -477,6 +478,14 @@ function CloneTab({
   originError: unknown;
 }) {
   const nameInvalid = !!state.name && !NAME_PATTERN.test(state.name);
+  // Computed on a copy: only for telling the user what the fork leaves out.
+  const removedBackupConfig = useMemo(
+    () =>
+      originCluster
+        ? stripCloneBackupConfig(JSON.parse(JSON.stringify(originCluster.spec ?? {})))
+        : [],
+    [originCluster]
+  );
 
   return (
     <SectionBox headerProps={{ headerStyle: 'normal' }} title="Fork from a live cluster">
@@ -529,6 +538,15 @@ function CloneTab({
         }
         label="Single instance (cheaper — for inspection/testing) instead of matching the source's instance count"
       />
+      {removedBackupConfig.length > 0 && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Backups are not copied to the fork: it leaves out the source&apos;s{' '}
+          {removedBackupConfig.join(' and ')}. The fork shares the source&apos;s PostgreSQL
+          system identifier, so writing to the same backup archive would mix the two
+          clusters&apos; WAL and corrupt the source&apos;s backups. Configure backups for the new
+          cluster separately.
+        </Alert>
+      )}
     </SectionBox>
   );
 }

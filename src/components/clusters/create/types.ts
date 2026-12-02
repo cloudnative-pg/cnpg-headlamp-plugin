@@ -401,6 +401,52 @@ const CLONE_SPEC_KEYS_DROPPED = [
   'superuserSecret',
 ];
 
+// Backup plugins identified by name. Klio streams WAL itself rather than through
+// archive_command, so it never sets isWALArchiver and has to be listed explicitly.
+const BACKUP_PLUGIN_NAMES = new Set([BARMAN_CLOUD_PLUGIN_NAME, 'klio.cnpg.io']);
+
+/**
+ * Removes the source's backup configuration from a fork's spec, returning a description of
+ * each thing removed. A fork made with pg_basebackup shares its source's PostgreSQL system
+ * identifier, so with the same backup configuration both clusters would write WAL and base
+ * backups into one archive — under the same server/cluster name — corrupting the source's
+ * recovery history once their timelines diverge. Applies to replica forks too: a replica
+ * cluster's designated primary archives WAL as well. Other plugins are kept.
+ */
+export function stripCloneBackupConfig(spec: Record<string, any>): string[] {
+  const removed: string[] = [];
+
+  if (Array.isArray(spec.plugins)) {
+    const kept = spec.plugins.filter(
+      (plugin: { name?: string; isWALArchiver?: boolean }) =>
+        !(plugin?.isWALArchiver || (plugin?.name && BACKUP_PLUGIN_NAMES.has(plugin.name)))
+    );
+    for (const plugin of spec.plugins) {
+      if (!kept.includes(plugin)) {
+        removed.push(`backup plugin ${plugin.name}`);
+      }
+    }
+    if (kept.length > 0) {
+      spec.plugins = kept;
+    } else {
+      delete spec.plugins;
+    }
+  }
+
+  // The deprecated in-tree integration: same archive, same problem. retentionPolicy only
+  // applies to it. Volume snapshots belong to each cluster, so they stay.
+  if (spec.backup?.barmanObjectStore) {
+    delete spec.backup.barmanObjectStore;
+    delete spec.backup.retentionPolicy;
+    removed.push('in-tree barmanObjectStore backup configuration');
+    if (Object.keys(spec.backup).length === 0) {
+      delete spec.backup;
+    }
+  }
+
+  return removed;
+}
+
 // The external cluster entry added to a forked cluster's spec, pointing at the source cluster's
 // primary via its -rw service. CNPG's streaming_replica user authenticates over mTLS, not a
 // password, so this references the source's own replication client-cert and CA secrets by name
@@ -433,6 +479,7 @@ export function buildCloneManifest(sourceSpec: Record<string, any>, state: Clust
   for (const key of CLONE_SPEC_KEYS_DROPPED) {
     delete spec[key];
   }
+  stripCloneBackupConfig(spec);
 
   const sourceName = state.cloneSourceName.trim();
   spec.bootstrap = { pg_basebackup: { source: sourceName } };
