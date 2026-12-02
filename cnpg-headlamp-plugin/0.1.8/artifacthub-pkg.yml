@@ -2,7 +2,7 @@ version: "0.1.8"
 name: cnpg-headlamp-plugin
 displayName: CloudNativePG
 createdAt: '2026-12-01T12:15:05Z'
-logoPath: logo/cloudnativepg-portrait-blue.svg
+logoURL: https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-plugin/main/logo/cloudnativepg-portrait-blue.svg
 description: Manage CloudNativePG Clusters, Poolers, Backups, and Databases — directly in Headlamp.
 license: Apache-2.0
 homeURL: https://cloudnative-pg.io
