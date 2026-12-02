@@ -49,6 +49,7 @@ import {
   RecoveryLinkOptions,
   recoverySearch,
   StartOption,
+  stripCloneBackupConfig,
   suggestKlioConfig,
   SyncDataDurability,
   SyncMethod,
@@ -503,6 +504,14 @@ function CloneTab({
   originError: unknown;
 }) {
   const nameInvalid = !!state.name && !NAME_PATTERN.test(state.name);
+  // Computed on a copy: only for telling the user what the fork leaves out.
+  const removedBackupConfig = useMemo(
+    () =>
+      originCluster
+        ? stripCloneBackupConfig(JSON.parse(JSON.stringify(originCluster.spec ?? {})))
+        : [],
+    [originCluster]
+  );
 
   return (
     <SectionBox headerProps={{ headerStyle: 'normal' }} title="Fork from a live cluster">
@@ -555,6 +564,14 @@ function CloneTab({
         }
         label="Single instance (cheaper — for inspection/testing) instead of matching the source's instance count"
       />
+      {removedBackupConfig.length > 0 && (
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Backups are not copied to the fork: it leaves out the source&apos;s{' '}
+          {removedBackupConfig.join(' and ')}. The fork shares the source&apos;s PostgreSQL system
+          identifier, so writing to the same backup archive would mix the two clusters&apos; WAL and
+          corrupt the source&apos;s backups. Configure backups for the new cluster separately.
+        </Alert>
+      )}
     </SectionBox>
   );
 }
@@ -926,9 +943,7 @@ function KlioBackupFields({
   }, [suggestion, state.backupPluginConfigurationRef]);
 
   const selected = choices?.find(c => c.name === state.backupPluginConfigurationRef);
-  const inUseError = choices
-    ? getKlioBackupConfigErrors(state, choices)[0]
-    : undefined;
+  const inUseError = choices ? getKlioBackupConfigErrors(state, choices)[0] : undefined;
 
   return (
     <>
@@ -953,8 +968,8 @@ function KlioBackupFields({
       </FormControl>
       {inUseError && (
         <Alert severity="error" sx={{ mt: 1 }}>
-          {inUseError} Klio identifies backups by the configuration&apos;s cluster name, and
-          rejects a second cluster streaming under the same one.
+          {inUseError} Klio identifies backups by the configuration&apos;s cluster name, and rejects
+          a second cluster streaming under the same one.
         </Alert>
       )}
       {!inUseError && selected && state.name && selected.clusterName !== state.name && (
