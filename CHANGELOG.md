@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.9 (2026-12-04)
+
+## What's Changed
+* chore: release v0.1.8 by @cnpg-bot in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/192
+* fix(deps): bump cross-spawn by @dependabot[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/191
+* chore(deps): update dependency cronstrue to v3.54.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/195
+* fix(release): publish per-version ArtifactHub metadata to its own branch by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/194
+* chore(deps): update actions/setup-node action to v7.2.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/196
+* fix(deps-dev): bump terser from 5.43.1 to 5.51.4 by @dependabot[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/200
+* chore: fixes broken links in README file by @TamaraNocentini in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/197
+* chore(deps): update dependency cronstrue to v3.59.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/202
+
+
+**Full Changelog**: https://github.com/cloudnative-pg/cnpg-headlamp-plugin/compare/v0.1.8...v0.1.9
+
 ## 0.1.8 (2026-12-01)
 
 ## What's Changed
