@@ -11,7 +11,8 @@ import { dump, load } from 'js-yaml';
 import { useMemo, useState } from 'react';
 
 interface YamlPreviewProps {
-  manifest: object;
+  /** An array renders as a multi-document YAML stream (`---`-separated). */
+  manifest: object | object[];
   title?: string;
   /** Called while the "Edit" switch is on: with the parsed object on every keystroke that yields
    *  valid YAML, or with `null` once the switch is turned back off. The caller should submit this
@@ -34,7 +35,11 @@ export function YamlPreview({
   defaultExpanded = false,
 }: YamlPreviewProps) {
   const theme = useTheme();
-  const formYaml = useMemo(() => dump(manifest), [manifest]);
+  const formYaml = useMemo(
+    () =>
+      Array.isArray(manifest) ? manifest.map(doc => dump(doc)).join('---\n') : dump(manifest),
+    [manifest]
+  );
   const [editing, setEditing] = useState(false);
   const [editedYaml, setEditedYaml] = useState(formYaml);
   const [parseError, setParseError] = useState<string | null>(null);

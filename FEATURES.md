@@ -30,6 +30,7 @@ List and detail views, plus a guided creation form.
 - Leader-election **lease** details (holder, acquire/renew time, duration, transitions) alongside the cluster's main info
 - **Headlamp map** integration: each Cluster appears on the map as a single node with the CloudNativePG logo, connected to its instance Pods (and from them to their PVCs and Services) instead of showing up as anonymous Pod groups. A badge flags clusters that need attention, and selecting a node opens the full cluster view in the side panel. It is on by default under the "CloudNativePG" source in the map's source picker
 - Tabbed creation page (General, PostgreSQL, High Availability, Storage, Backup, YAML preview) with a configuration summary rail, on-demand dry-run validation, custom CNPG-I backup/recovery plugins, and GUC presets — including bootstrapping a new cluster from an existing backup
+- Klio backups from the creation page work out of the box: the `pg_hba` entry Klio needs to stream WAL (`local replication all peer map=local`) is added automatically, the PluginConfiguration made for the cluster (same cluster name) is pre-selected, each option shows the name its backups are stored under, and a PluginConfiguration another Cluster already backs up through is refused, since Klio would reject a second cluster streaming under the same name
 - A **Fork cluster** action on the cluster detail page and in each row of the cluster list: creates a new cluster in the same namespace by streaming a live `pg_basebackup` from the current one (via `streaming_replica`'s client certificate, no object store needed). Options to keep it as a continuously-streaming, promotable replica cluster instead of a one-shot copy, and to force a single instance regardless of the source's instance count (cheaper, for inspection/testing). The generated spec is shown for review/editing before creation
 
 ### Poolers (PgBouncer)
@@ -48,6 +49,18 @@ On-demand backups with status tracking, created against the Barman Cloud plugin 
 ### Object Stores
 
 Manage the `ObjectStore` CRs backing the Barman Cloud plugin, with a "referring clusters" section showing which clusters use each store for backup and/or recovery, and a per-server "Recover" action in the recovery window table that opens the creation page pre-filled to restore that server's backups into a new cluster.
+
+### Klio Servers
+
+- Server health, taken from the readiness of the pod the operator runs it in (the Server resource itself reports none): a Status column and a "Ready" count in the list (Ready, Starting, Failing with the reason — e.g. `CrashLoopBackOff`, `ImagePullBackOff`, `Unschedulable` — or Not deployed), and on the detail page a Status row plus a Server Pod section with restarts, node and the pod's recent warning events (e.g. a `FailedMount` for a Secret that doesn't exist yet)
+- Create form with sensible defaults: the image defaults to the one the installed Klio operator injects as its sidecar (falling back to a pinned Klio release), and TLS can be generated with cert-manager (self-signed root, separate server and client CAs, server certificate for the Server's Service, following the Klio quickstart) instead of pointing at existing Secrets. The client CA's Issuer is kept so client certificates can be issued from it
+- Tier 1 and Tier 2 encryption keys can be generated in the browser (an Age identity plus a random key encrypted with it, as in the Klio quickstart) and stored in a new Secret; the form shows both files with download buttons and requires confirming a copy was stored outside the cluster, since losing them makes backups unrecoverable. Not offered for a read-only server's Tier 2, which must reuse the source server's keys
+- Before creating anything, the form checks that none of the generated Secrets, Certificates and Issuers already exist in the namespace, and creation is all-or-nothing: if any object fails, the ones already created are rolled back
+- Both Klio create forms carry a "Klio is experimental and under heavy development" notice
+
+### Klio Client Configs (PluginConfiguration)
+
+- Create form with a picker for Klio Servers in the same namespace that fills in the server address, and a cert-manager option that issues the cluster's client certificate (Common Name `klio@<clusterName>`) from the CA the Klio Server form generated, mounting only the server CA's certificate. Uses the same name-conflict check and all-or-nothing creation as the Server form. Retention is set per tier as the number of latest backups to keep (Klio's `retention.latest`), and the detail page shows it in words (e.g. "Keep the latest 7 backups")
 
 ### Database objects
 
