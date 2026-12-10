@@ -7,12 +7,15 @@ import {
   collectParameters,
   defaultFormState,
   deriveSummary,
+  getKlioBackupConfigErrors,
   getValidationErrors,
   initialFormStateFromSearch,
   instanceCardSelection,
   isStaleObjectStoreSelection,
+  KLIO_PG_HBA_LINE,
   KLIO_PLUGIN_NAME,
   recoverySearch,
+  suggestKlioConfig,
   validateDryRun,
 } from './types';
 
@@ -179,6 +182,40 @@ describe('buildClusterManifest', () => {
     expect(manifest.spec.backup).toEqual({ volumeSnapshot: { className: 'csi-snap' } });
   });
 
+  it('writes klio backup without the WAL archiver flag', () => {
+    const manifest = buildClusterManifest({
+      ...baseState(),
+      backupEnabled: true,
+      backupKind: 'klio',
+      backupPluginConfigurationRef: 'client-config-example-plugin',
+    });
+    expect(manifest.spec.plugins).toEqual([
+      {
+        name: KLIO_PLUGIN_NAME,
+        parameters: { pluginConfigurationRef: 'client-config-example-plugin' },
+      },
+    ]);
+    // Klio can't stream WAL without it.
+    expect(manifest.spec.postgresql.pg_hba).toEqual(['local replication all peer map=local']);
+  });
+
+  it('adds the Klio pg_hba line only for Klio backups, not for Klio recovery', () => {
+    expect(buildClusterManifest(baseState()).spec.postgresql?.pg_hba).toBeUndefined();
+    expect(
+      buildClusterManifest({
+        ...baseState(),
+        startOption: 'klio-recovery',
+        recoveryExternalClusterName: 'origin',
+        recoveryPluginConfigurationRef: 'origin-config',
+      }).spec.postgresql?.pg_hba
+    ).toBeUndefined();
+    expect(
+      buildClusterManifest({ ...baseState(), backupEnabled: false, backupKind: 'klio' }).spec
+        .postgresql?.pg_hba
+    ).toBeUndefined();
+    expect(KLIO_PG_HBA_LINE).toBe('local replication all peer map=local');
+  });
+
   it('writes custom backup plugin with params and archiver flag', () => {
     const manifest = buildClusterManifest({
       ...baseState(),
@@ -260,6 +297,16 @@ describe('deriveSummary', () => {
     expect(summary.replication).toBe('async');
     expect(summary.backup).toBe('Enabled (custom: my-backup.cnpg.io)');
   });
+
+  it('reports klio backup plugin with its configuration', () => {
+    const summary = deriveSummary({
+      ...baseState(),
+      backupEnabled: true,
+      backupKind: 'klio',
+      backupPluginConfigurationRef: 'client-config-example-plugin',
+    });
+    expect(summary.backup).toBe('Enabled (klio: client-config-example-plugin)');
+  });
 });
 
 describe('getValidationErrors', () => {
@@ -276,6 +323,15 @@ describe('getValidationErrors', () => {
       'Recovery ObjectStore and source server are required for Barman recovery.'
     );
     expect(errors).toContain('Backup ObjectStore is required when Barman backups are enabled.');
+  });
+
+  it('requires a plugin configuration for klio backups', () => {
+    const errors = getValidationErrors({
+      ...baseState(),
+      backupEnabled: true,
+      backupKind: 'klio',
+    });
+    expect(errors).toContain('Plugin configuration is required when Klio backups are enabled.');
   });
 });
 
@@ -496,4 +552,38 @@ describe('isStaleObjectStoreSelection', () => {
       expect(isStaleObjectStoreSelection('minio-store', loading)).toBe(false);
     }
   );
+});
+
+describe('Klio backup configuration choice', () => {
+  const choices = [
+    { name: 'production-db-klio', clusterName: 'production-db', usedForBackupBy: [] },
+    { name: 'legacy', clusterName: 'production-db', usedForBackupBy: ['old-db'] },
+    { name: 'other', clusterName: 'other-db', usedForBackupBy: [] },
+  ];
+
+  it('suggests the one unused config named after the cluster', () => {
+    expect(suggestKlioConfig('production-db', choices)).toBe('production-db-klio');
+    expect(suggestKlioConfig('unknown', choices)).toBeUndefined();
+    expect(
+      suggestKlioConfig('production-db', [
+        ...choices,
+        { name: 'dup', clusterName: 'production-db', usedForBackupBy: [] },
+      ])
+    ).toBeUndefined();
+  });
+
+  it('refuses a config another cluster already backs up through', () => {
+    const state = {
+      ...baseState(),
+      backupEnabled: true,
+      backupKind: 'klio' as const,
+      backupPluginConfigurationRef: 'legacy',
+    };
+    expect(getKlioBackupConfigErrors(state, choices)).toEqual([
+      'Plugin configuration "legacy" is already used for backups by Cluster "old-db": each cluster needs its own.',
+    ]);
+    expect(
+      getKlioBackupConfigErrors({ ...state, backupPluginConfigurationRef: 'other' }, choices)
+    ).toEqual([]);
+  });
 });
