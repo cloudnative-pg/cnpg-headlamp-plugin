@@ -39,7 +39,7 @@ List/detail views and a guided creation form.
 
 ### Backups
 
-On-demand backups with status tracking, created against the Barman Cloud plugin or via volume snapshots (not the deprecated in-tree `barmanObjectStore`).
+On-demand backups with status tracking, created through a CNPG-I backup plugin configured on the cluster (such as Barman Cloud or Klio) or via volume snapshots (not the deprecated in-tree `barmanObjectStore`).
 
 ### Scheduled Backups
 
@@ -56,6 +56,7 @@ Manage the `ObjectStore` CRs backing the Barman Cloud plugin, with a "referring 
 - Create form with sensible defaults: the image defaults to the one the installed Klio operator injects as its sidecar (falling back to a pinned Klio release), and TLS can be generated with cert-manager (self-signed root, separate server and client CAs, server certificate for the Server's Service, following the Klio quickstart) instead of pointing at existing Secrets. The client CA's Issuer is kept so client certificates can be issued from it
 - Tier 1 and Tier 2 encryption keys can be generated in the browser (an Age identity plus a random key encrypted with it, as in the Klio quickstart) and stored in a new Secret; the form shows both files with download buttons and requires confirming a copy was stored outside the cluster, since losing them makes backups unrecoverable. Not offered for a read-only server's Tier 2, which must reuse the source server's keys
 - Before creating anything, the form checks that none of the generated Secrets, Certificates and Issuers already exist in the namespace, and creation is all-or-nothing: if any object fails, the ones already created are rolled back
+- A **Backups** section on the detail page lists the backups the server holds, with their cluster, start time, WAL range and the tiers they are stored in. It runs `klio admin list-backups` in the server pod, so it needs permission to use `pods/exec`
 - Both Klio create forms carry a "Klio is experimental and under heavy development" notice
 
 ### Klio Client Configs (PluginConfiguration)
