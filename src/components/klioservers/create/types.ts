@@ -255,7 +255,9 @@ export function resolveKlioImage(deployments: DeploymentLike[] | null): {
   detected: boolean;
 } {
   const detected = deployments ? findKlioOperandImage(deployments) : undefined;
-  return detected ? { image: detected, detected: true } : { image: DEFAULT_KLIO_IMAGE, detected: false };
+  return detected
+    ? { image: detected, detected: true }
+    : { image: DEFAULT_KLIO_IMAGE, detected: false };
 }
 
 export function findKlioOperandImage(deployments: DeploymentLike[]): string | undefined {
@@ -335,8 +337,7 @@ export function buildKlioEncryptionSecrets(
     if (!tierActive(state, tier) || !usesGeneratedKeys(state, tier)) {
       continue;
     }
-    const generated = (tier === 'tier1' ? state.tier1Encryption : state.tier2Encryption)
-      .generated;
+    const generated = (tier === 'tier1' ? state.tier1Encryption : state.tier2Encryption).generated;
     if (!generated) {
       continue;
     }
@@ -344,7 +345,10 @@ export function buildKlioEncryptionSecrets(
     secrets.push({
       apiVersion: 'v1',
       kind: 'Secret',
-      metadata: { name: generatedEncryptionSecretName(state.name, tier), namespace: state.namespace },
+      metadata: {
+        name: generatedEncryptionSecretName(state.name, tier),
+        namespace: state.namespace,
+      },
       type: 'Opaque',
       stringData: {
         [GENERATED_ENCRYPTION_KEY_PATH]: redact ? placeholder : generated.encryptionKey,

@@ -6,10 +6,7 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import { useParams } from 'react-router-dom';
 import { Cluster } from '../../resources/cluster';
-import {
-  KlioConfigCondition,
-  PluginConfiguration,
-} from '../../resources/pluginConfiguration';
+import { KlioConfigCondition, PluginConfiguration } from '../../resources/pluginConfiguration';
 import { describeRetention } from './retention';
 
 function ConditionsSection({ config }: { config: PluginConfiguration }) {
@@ -144,8 +141,8 @@ export function KlioConfigDetail() {
               item.isConfigurationApplied === undefined
                 ? '-'
                 : item.isConfigurationApplied
-                  ? 'True'
-                  : 'False',
+                ? 'True'
+                : 'False',
           },
         ]
       }

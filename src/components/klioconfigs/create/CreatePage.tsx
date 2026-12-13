@@ -108,8 +108,8 @@ function GeneratedClientCertDetails({ state }: { state: KlioConfigCreateFormStat
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, mt: 2 }}>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         Issues a client certificate from the CA the Klio Server form generated for{' '}
-        <code>{server}</code> (90 days, renewed 15 days before expiry). Its Common Name ties it
-        to the cluster name above. Creation is refused if the certificate name is already taken.
+        <code>{server}</code> (90 days, renewed 15 days before expiry). Its Common Name ties it to
+        the cluster name above. Creation is refused if the certificate name is already taken.
       </Typography>
       <Box
         component="dl"
@@ -244,8 +244,8 @@ function GeneralTab({ state, update, certManagerInstalled }: TabProps) {
 
       <SectionBox headerProps={{ headerStyle: 'normal' }} title="TLS & Authentication">
         <Typography variant="body2" color="text.secondary">
-          mTLS between this cluster and the Klio server: the instances present the client
-          identity, and validate the server against the CA bundle.
+          mTLS between this cluster and the Klio server: the instances present the client identity,
+          and validate the server against the CA bundle.
         </Typography>
         <FormControl margin="normal">
           <FormLabel id="create-klioconfig-tlsmode-label">Certificates</FormLabel>
@@ -267,7 +267,11 @@ function GeneralTab({ state, update, certManagerInstalled }: TabProps) {
             <Alert
               severity="error"
               action={
-                <Button color="inherit" size="small" onClick={() => update({ tlsMode: 'existing' })}>
+                <Button
+                  color="inherit"
+                  size="small"
+                  onClick={() => update({ tlsMode: 'existing' })}
+                >
                   Use existing Secrets
                 </Button>
               }
@@ -288,20 +292,20 @@ function GeneralTab({ state, update, certManagerInstalled }: TabProps) {
 function ExistingTlsFields({ state, update }: Pick<TabProps, 'state' | 'update'>) {
   return (
     <>
-        <TlsIdentityFields
-          namespace={state.namespace}
-          label="Client identity"
-          value={state.clientIdentity}
-          onChange={clientIdentity => update({ clientIdentity })}
-          idPrefix="create-klioconfig-client"
-        />
-        <FileReferenceFields
-          namespace={state.namespace}
-          label="Server CA"
-          value={state.serverCa}
-          onChange={serverCa => update({ serverCa })}
-          idPrefix="create-klioconfig-server"
-        />
+      <TlsIdentityFields
+        namespace={state.namespace}
+        label="Client identity"
+        value={state.clientIdentity}
+        onChange={clientIdentity => update({ clientIdentity })}
+        idPrefix="create-klioconfig-client"
+      />
+      <FileReferenceFields
+        namespace={state.namespace}
+        label="Server CA"
+        value={state.serverCa}
+        onChange={serverCa => update({ serverCa })}
+        idPrefix="create-klioconfig-server"
+      />
     </>
   );
 }
@@ -392,9 +396,7 @@ export function CreateKlioConfigPage() {
     }
     formErrors.push(...getKlioConfigServerSetupErrors(state, existingNames));
     if (state.name && state.namespace) {
-      formErrors.push(
-        ...findNameConflicts(certificates as PlannedResource[], existingNames)
-      );
+      formErrors.push(...findNameConflicts(certificates as PlannedResource[], existingNames));
     }
     return formErrors;
   }, [state, certManagerInstalled, existingNames, certificates]);

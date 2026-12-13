@@ -73,8 +73,7 @@ export function KlioServerBackupsSection({ server }: { server: KlioServer }) {
       return;
     }
     const containers = pod.spec?.containers ?? [];
-    const container =
-      containers.find(c => c.name === 'server')?.name ?? containers[0]?.name;
+    const container = containers.find(c => c.name === 'server')?.name ?? containers[0]?.name;
     if (!container) {
       setState({
         status: 'error',
@@ -142,7 +141,9 @@ export function KlioServerBackupsSection({ server }: { server: KlioServer }) {
 
   return (
     <SectionBox title="Backups">
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2, mb: 1 }}>
+      <Box
+        sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2, mb: 1 }}
+      >
         {state.refreshedAt && (
           <Typography variant="caption" color="text.secondary">
             Updated {state.refreshedAt}

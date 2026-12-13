@@ -86,10 +86,7 @@ export function KlioConfigsList() {
           id: 'tier2',
           label: 'Tier 2',
           getValue: item =>
-            [
-              item.tier2BackupEnabled ? 'Backup' : '',
-              item.tier2RecoveryEnabled ? 'Recovery' : '',
-            ]
+            [item.tier2BackupEnabled ? 'Backup' : '', item.tier2RecoveryEnabled ? 'Recovery' : '']
               .filter(Boolean)
               .join(' + ') || '-',
         },

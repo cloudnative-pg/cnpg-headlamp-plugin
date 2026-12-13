@@ -157,9 +157,7 @@ describe('generated client certificate', () => {
         Secret: new Set(['server-sample-server-ca']),
       })
     ).toEqual([]);
-    expect(
-      getKlioConfigServerSetupErrors(state, { Issuer: new Set(), Secret: null })
-    ).toEqual([
+    expect(getKlioConfigServerSetupErrors(state, { Issuer: new Set(), Secret: null })).toEqual([
       'Server "server-sample" has no generated certificates (missing Issuer "server-sample-client-ca-issuer"): use existing Secrets for TLS.',
     ]);
   });
@@ -198,8 +196,6 @@ describe('getKlioConfigValidationErrors', () => {
 describe('deriveKlioConfigSummary', () => {
   it('summarizes tier2 flags', () => {
     expect(deriveKlioConfigSummary(baseState()).tier2).toBe('Disabled');
-    expect(
-      deriveKlioConfigSummary({ ...baseState(), mode: 'read-only' }).tier2
-    ).toBe('Recovery');
+    expect(deriveKlioConfigSummary({ ...baseState(), mode: 'read-only' }).tier2).toBe('Recovery');
   });
 });

@@ -647,291 +647,260 @@ export function ComponentCards({
       >
         {/* CloudNativePG operator */}
         <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <CardHeader
-                icon={<CnpgLogo size={40} />}
-                name="CloudNativePG"
-                subtitle="Operator"
-                installed={cnpgInstalled}
-                checking={loading}
-              />
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Installs the CloudNativePG operator to manage PostgreSQL clusters.
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <CardHeader
+              icon={<CnpgLogo size={40} />}
+              name="CloudNativePG"
+              subtitle="Operator"
+              installed={cnpgInstalled}
+              checking={loading}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Installs the CloudNativePG operator to manage PostgreSQL clusters.
+            </Typography>
+            <Box
+              sx={theme => ({
+                backgroundColor:
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
+                borderRadius: 1,
+                p: 1.5,
+                mt: 1.5,
+              })}
+            >
+              <Typography variant="caption" fontWeight={700}>
+                What you&apos;ll get
               </Typography>
-              <Box
-                sx={theme => ({
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
-                  borderRadius: 1,
-                  p: 1.5,
-                  mt: 1.5,
-                })}
-              >
-                <Typography variant="caption" fontWeight={700}>
-                  What you&apos;ll get
-                </Typography>
-                <CheckList
-                  items={[
-                    'Create and manage PostgreSQL clusters',
-                    'High availability and replication',
-                    'Health and observability',
-                  ]}
-                />
-              </Box>
-              {!cnpgInstalled && (
-                <PrereqList
-                  items={[
-                    'Kubernetes cluster with appropriate permissions',
-                    'Dedicated namespace (cnpg-system)',
-                  ]}
-                  namespace={{ name: 'cnpg-system', exists: namespaceExists('cnpg-system') }}
-                  createdFor={CNPG_CREATED_FOR}
-                  customNamespaces={customNamespacesFor(CNPG_CREATED_FOR, 'cnpg-system')}
-                />
+              <CheckList
+                items={[
+                  'Create and manage PostgreSQL clusters',
+                  'High availability and replication',
+                  'Health and observability',
+                ]}
+              />
+            </Box>
+            {!cnpgInstalled && (
+              <PrereqList
+                items={[
+                  'Kubernetes cluster with appropriate permissions',
+                  'Dedicated namespace (cnpg-system)',
+                ]}
+                namespace={{ name: 'cnpg-system', exists: namespaceExists('cnpg-system') }}
+                createdFor={CNPG_CREATED_FOR}
+                customNamespaces={customNamespacesFor(CNPG_CREATED_FOR, 'cnpg-system')}
+              />
+            )}
+            <Box sx={{ mt: 'auto', pt: 2 }}>
+              {cnpgInstalled ? (
+                <Button variant="outlined" disabled fullWidth startIcon={<Icon icon="mdi:check" />}>
+                  Installed
+                </Button>
+              ) : (
+                <InstallButton
+                  startIcon={<Icon icon="mdi:cube-outline" />}
+                  onClick={() => openAppCatalog(CHARTS.cnpg)}
+                >
+                  Install CloudNativePG
+                </InstallButton>
               )}
-              <Box sx={{ mt: 'auto', pt: 2 }}>
-                {cnpgInstalled ? (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    fullWidth
-                    startIcon={<Icon icon="mdi:check" />}
-                  >
-                    Installed
-                  </Button>
-                ) : (
-                  <InstallButton
-                    startIcon={<Icon icon="mdi:cube-outline" />}
-                    onClick={() => openAppCatalog(CHARTS.cnpg)}
-                  >
-                    Install CloudNativePG
-                  </InstallButton>
-                )}
-                <LearnMoreRow docsUrl={DOC_URLS.cnpg} />
-              </Box>
-            </CardContent>
-          </Card>
+              <LearnMoreRow docsUrl={DOC_URLS.cnpg} />
+            </Box>
+          </CardContent>
+        </Card>
 
         {/* cert-manager */}
         <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <CardHeader
-                icon={<CircleIcon icon="mdi:anchor" />}
-                name="cert-manager"
-                subtitle="TLS certificate management"
-                installed={certManagerInstalled}
-                checking={loading}
-              />
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Required by CloudNativePG and some plugins to manage TLS certificates.
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <CardHeader
+              icon={<CircleIcon icon="mdi:anchor" />}
+              name="cert-manager"
+              subtitle="TLS certificate management"
+              installed={certManagerInstalled}
+              checking={loading}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Required by CloudNativePG and some plugins to manage TLS certificates.
+            </Typography>
+            <Box
+              sx={theme => ({
+                backgroundColor:
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
+                borderRadius: 1,
+                p: 1.5,
+                mt: 1.5,
+              })}
+            >
+              <Typography variant="caption" fontWeight={700}>
+                What you&apos;ll get
               </Typography>
-              <Box
-                sx={theme => ({
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
-                  borderRadius: 1,
-                  p: 1.5,
-                  mt: 1.5,
-                })}
-              >
-                <Typography variant="caption" fontWeight={700}>
-                  What you&apos;ll get
-                </Typography>
-                <CheckList
+              <CheckList
+                items={[
+                  'Automatic certificate issuance',
+                  'Certificate renewal',
+                  'Integration with Kubernetes',
+                ]}
+              />
+            </Box>
+            {!certManagerInstalled && (
+              <>
+                <PrereqList
                   items={[
-                    'Automatic certificate issuance',
-                    'Certificate renewal',
-                    'Integration with Kubernetes',
+                    'Helm (official chart)',
+                    'Dedicated namespace (cert-manager)',
+                    'Access to the App Catalog',
                   ]}
+                  namespace={{ name: 'cert-manager', exists: namespaceExists('cert-manager') }}
+                  createdFor={CERT_MANAGER_CREATED_FOR}
+                  customNamespaces={customNamespacesFor(CERT_MANAGER_CREATED_FOR, 'cert-manager')}
                 />
-              </Box>
-              {!certManagerInstalled && (
-                <>
-                  <PrereqList
-                    items={[
-                      'Helm (official chart)',
-                      'Dedicated namespace (cert-manager)',
-                      'Access to the App Catalog',
-                    ]}
-                    namespace={{ name: 'cert-manager', exists: namespaceExists('cert-manager') }}
-                    createdFor={CERT_MANAGER_CREATED_FOR}
-                    customNamespaces={customNamespacesFor(
-                      CERT_MANAGER_CREATED_FOR,
-                      'cert-manager'
-                    )}
-                  />
-                  {/* Install-time guidance, so only shown to users who can install (same check as the
+                {/* Install-time guidance, so only shown to users who can install (same check as the
                       Install buttons); AuthVisible hides its children when denied. */}
-                  <AuthVisible item={K8s.ResourceClasses.Deployment} authVerb="create">
-                    <RequiredValuesNote values={'crds:\n  enabled: true'} />
-                  </AuthVisible>
-                </>
+                <AuthVisible item={K8s.ResourceClasses.Deployment} authVerb="create">
+                  <RequiredValuesNote values={'crds:\n  enabled: true'} />
+                </AuthVisible>
+              </>
+            )}
+            <Box sx={{ mt: 'auto', pt: 2 }}>
+              {certManagerInstalled ? (
+                <Button variant="outlined" disabled fullWidth startIcon={<Icon icon="mdi:check" />}>
+                  Installed
+                </Button>
+              ) : (
+                <InstallButton
+                  tooltip="Opens the official cert-manager chart in the Headlamp App Catalog (available in Headlamp Desktop)."
+                  onClick={() => openAppCatalog(CHARTS.certManager)}
+                >
+                  Install via App Catalog
+                </InstallButton>
               )}
-              <Box sx={{ mt: 'auto', pt: 2 }}>
-                {certManagerInstalled ? (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    fullWidth
-                    startIcon={<Icon icon="mdi:check" />}
-                  >
-                    Installed
-                  </Button>
-                ) : (
-                  <InstallButton
-                    tooltip="Opens the official cert-manager chart in the Headlamp App Catalog (available in Headlamp Desktop)."
-                    onClick={() => openAppCatalog(CHARTS.certManager)}
-                  >
-                    Install via App Catalog
-                  </InstallButton>
-                )}
-                <LearnMoreRow docsUrl={DOC_URLS.certManager} />
-              </Box>
-            </CardContent>
-          </Card>
+              <LearnMoreRow docsUrl={DOC_URLS.certManager} />
+            </Box>
+          </CardContent>
+        </Card>
 
         {/* Barman Cloud plugin */}
         <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <CardHeader
-                icon={<CircleIcon icon="mdi:cloud-upload-outline" />}
-                name="Barman Cloud"
-                subtitle="Backup and recovery plugin"
-                installed={barmanInstalled}
-                checking={loading}
-              />
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Integrates PostgreSQL backups with object storage using Barman Cloud.
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <CardHeader
+              icon={<CircleIcon icon="mdi:cloud-upload-outline" />}
+              name="Barman Cloud"
+              subtitle="Backup and recovery plugin"
+              installed={barmanInstalled}
+              checking={loading}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Integrates PostgreSQL backups with object storage using Barman Cloud.
+            </Typography>
+            <Box
+              sx={theme => ({
+                backgroundColor:
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
+                borderRadius: 1,
+                p: 1.5,
+                mt: 1.5,
+              })}
+            >
+              <Typography variant="caption" fontWeight={700}>
+                What you&apos;ll get
               </Typography>
-              <Box
-                sx={theme => ({
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
-                  borderRadius: 1,
-                  p: 1.5,
-                  mt: 1.5,
-                })}
-              >
-                <Typography variant="caption" fontWeight={700}>
-                  What you&apos;ll get
-                </Typography>
-                <CheckList
-                  items={[
-                    'Automated backups and retention',
-                    'Restore from object storage',
-                    'Backup monitoring and status',
-                  ]}
-                />
-              </Box>
-              {!barmanInstalled && (
-                <PrereqList
-                  items={[
-                    'CloudNativePG installed',
-                    'cert-manager installed',
-                    sameNamespaceItem,
-                  ]}
-                />
+              <CheckList
+                items={[
+                  'Automated backups and retention',
+                  'Restore from object storage',
+                  'Backup monitoring and status',
+                ]}
+              />
+            </Box>
+            {!barmanInstalled && (
+              <PrereqList
+                items={['CloudNativePG installed', 'cert-manager installed', sameNamespaceItem]}
+              />
+            )}
+            <Box sx={{ mt: 'auto', pt: 2 }}>
+              {barmanInstalled ? (
+                <Button variant="outlined" disabled fullWidth startIcon={<Icon icon="mdi:check" />}>
+                  Installed
+                </Button>
+              ) : (
+                <InstallButton
+                  blocked={barmanBlocked}
+                  tooltip={
+                    barmanBlocked
+                      ? 'Install CloudNativePG and cert-manager first — the Barman Cloud chart needs them to issue its TLS certificates.'
+                      : operatorNamespace
+                      ? `Opens the official Barman Cloud plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
+                      : 'Opens the official Barman Cloud plugin chart in the Headlamp App Catalog.'
+                  }
+                  onClick={() => openAppCatalog(CHARTS.barman)}
+                >
+                  Install via App Catalog
+                </InstallButton>
               )}
-              <Box sx={{ mt: 'auto', pt: 2 }}>
-                {barmanInstalled ? (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    fullWidth
-                    startIcon={<Icon icon="mdi:check" />}
-                  >
-                    Installed
-                  </Button>
-                ) : (
-                  <InstallButton
-                    blocked={barmanBlocked}
-                    tooltip={
-                      barmanBlocked
-                        ? 'Install CloudNativePG and cert-manager first — the Barman Cloud chart needs them to issue its TLS certificates.'
-                        : operatorNamespace
-                        ? `Opens the official Barman Cloud plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
-                        : 'Opens the official Barman Cloud plugin chart in the Headlamp App Catalog.'
-                    }
-                    onClick={() => openAppCatalog(CHARTS.barman)}
-                  >
-                    Install via App Catalog
-                  </InstallButton>
-                )}
-                <LearnMoreRow docsUrl={DOC_URLS.barman} />
-              </Box>
-            </CardContent>
-          </Card>
+              <LearnMoreRow docsUrl={DOC_URLS.barman} />
+            </Box>
+          </CardContent>
+        </Card>
 
         <Card variant="outlined" sx={{ height: '100%' }}>
-            <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <CardHeader
-                icon={<CircleIcon icon="mdi:database" />}
-                name="Klio"
-                subtitle="Multi-tiered backup and recovery"
-                installed={klioInstalled}
-                checking={loading}
-              />
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                Klio provides advanced backup and recovery workflows with multi-tiered storage.
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+            <CardHeader
+              icon={<CircleIcon icon="mdi:database" />}
+              name="Klio"
+              subtitle="Multi-tiered backup and recovery"
+              installed={klioInstalled}
+              checking={loading}
+            />
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+              Klio provides advanced backup and recovery workflows with multi-tiered storage.
+            </Typography>
+            <Box
+              sx={theme => ({
+                backgroundColor:
+                  theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
+                borderRadius: 1,
+                p: 1.5,
+                mt: 1.5,
+              })}
+            >
+              <Typography variant="caption" fontWeight={700}>
+                What you&apos;ll get
               </Typography>
-              <Box
-                sx={theme => ({
-                  backgroundColor:
-                    theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#f5f8fc',
-                  borderRadius: 1,
-                  p: 1.5,
-                  mt: 1.5,
-                })}
-              >
-                <Typography variant="caption" fontWeight={700}>
-                  What you&apos;ll get
-                </Typography>
-                <CheckList
-                  items={[
-                    'Multi-tiered backup strategies',
-                    'Point-in-time recovery',
-                    'Backup lifecycle management',
-                  ]}
-                />
-              </Box>
-              {!klioInstalled && (
-                <PrereqList
-                  items={[
-                    'CloudNativePG installed',
-                    'cert-manager installed',
-                    sameNamespaceItem,
-                  ]}
-                />
+              <CheckList
+                items={[
+                  'Multi-tiered backup strategies',
+                  'Point-in-time recovery',
+                  'Backup lifecycle management',
+                ]}
+              />
+            </Box>
+            {!klioInstalled && (
+              <PrereqList
+                items={['CloudNativePG installed', 'cert-manager installed', sameNamespaceItem]}
+              />
+            )}
+            <Box sx={{ mt: 'auto', pt: 2 }}>
+              {klioInstalled ? (
+                <Button variant="outlined" disabled fullWidth startIcon={<Icon icon="mdi:check" />}>
+                  Installed
+                </Button>
+              ) : (
+                <InstallButton
+                  blocked={barmanBlocked}
+                  tooltip={
+                    barmanBlocked
+                      ? 'Install CloudNativePG and cert-manager first — the Klio chart needs them to issue its TLS certificates.'
+                      : operatorNamespace
+                      ? `Opens the official Klio plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
+                      : 'Opens the official Klio plugin chart in the Headlamp App Catalog.'
+                  }
+                  onClick={() => openAppCatalog(CHARTS.klio)}
+                >
+                  Install via App Catalog
+                </InstallButton>
               )}
-              <Box sx={{ mt: 'auto', pt: 2 }}>
-                {klioInstalled ? (
-                  <Button
-                    variant="outlined"
-                    disabled
-                    fullWidth
-                    startIcon={<Icon icon="mdi:check" />}
-                  >
-                    Installed
-                  </Button>
-                ) : (
-                  <InstallButton
-                    blocked={barmanBlocked}
-                    tooltip={
-                      barmanBlocked
-                        ? 'Install CloudNativePG and cert-manager first — the Klio chart needs them to issue its TLS certificates.'
-                        : operatorNamespace
-                        ? `Opens the official Klio plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
-                        : 'Opens the official Klio plugin chart in the Headlamp App Catalog.'
-                    }
-                    onClick={() => openAppCatalog(CHARTS.klio)}
-                  >
-                    Install via App Catalog
-                  </InstallButton>
-                )}
-                <LearnMoreRow docsUrl={DOC_URLS.klio} />
-              </Box>
-            </CardContent>
-          </Card>
+              <LearnMoreRow docsUrl={DOC_URLS.klio} />
+            </Box>
+          </CardContent>
+        </Card>
       </Box>
     </Box>
   );

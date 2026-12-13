@@ -36,8 +36,7 @@ export function YamlPreview({
 }: YamlPreviewProps) {
   const theme = useTheme();
   const formYaml = useMemo(
-    () =>
-      Array.isArray(manifest) ? manifest.map(doc => dump(doc)).join('---\n') : dump(manifest),
+    () => (Array.isArray(manifest) ? manifest.map(doc => dump(doc)).join('---\n') : dump(manifest)),
     [manifest]
   );
   const [editing, setEditing] = useState(false);

@@ -27,15 +27,11 @@ describe('parseListBackups', () => {
   });
 
   it('rejects non-JSON output', () => {
-    expect(() => parseListBackups('error: unknown command')).toThrow(
-      'Output is not valid JSON.'
-    );
+    expect(() => parseListBackups('error: unknown command')).toThrow('Output is not valid JSON.');
   });
 
   it('rejects entries without name/clusterName', () => {
-    expect(() => parseListBackups('[{"name":42}]')).toThrow(
-      'Entry 0 has no name/clusterName.'
-    );
+    expect(() => parseListBackups('[{"name":42}]')).toThrow('Entry 0 has no name/clusterName.');
   });
 });
 
