@@ -117,17 +117,15 @@ function HibernateToggleButton({
           ) : (
             <>
               <p>
-              This hibernates <strong>{name}</strong>: all instance pods are deleted (saving CPU and
-              memory) while storage is kept, and the cluster can be rehydrated at any time.
+                This hibernates <strong>{name}</strong>: all instance pods are deleted (saving CPU
+                and memory) while storage is kept, and the cluster can be rehydrated at any time.
               </p>
               <p>
                 <strong>
                   Applications will lose connectivity to the database until it is rehydrated.
                 </strong>
               </p>
-              <p>
-                Do you want to continue?
-              </p>
+              <p>Do you want to continue?</p>
             </>
           )
         }

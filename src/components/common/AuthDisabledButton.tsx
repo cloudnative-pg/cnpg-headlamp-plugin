@@ -41,7 +41,9 @@ export function AuthDisabledButton({
   children,
 }: AuthDisabledButtonProps) {
   const [allowed, setAllowed] = useState(true);
-  const allowedNamespaces = allowedNamespacesHint ? K8s.cluster.getAllowedNamespaces(Utils.getCluster()) : [];
+  const allowedNamespaces = allowedNamespacesHint
+    ? K8s.cluster.getAllowedNamespaces(Utils.getCluster())
+    : [];
 
   if (allowedNamespaces.length > 0) {
     return (

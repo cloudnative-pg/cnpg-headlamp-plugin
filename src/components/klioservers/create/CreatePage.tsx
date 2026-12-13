@@ -195,10 +195,10 @@ function GeneratedTlsDetails({ state }: { state: KlioServerCreateFormState }) {
   return (
     <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2, mt: 2 }}>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        Creates a self-signed root, a server CA and a client CA, plus the server certificate
-        (valid for the <code>{state.name || '<name>'}</code> Service, 90 days, renewed 15 days
-        before expiry) — the layout of the Klio quickstart. Creation is refused if any of these
-        names is already taken in the namespace.
+        Creates a self-signed root, a server CA and a client CA, plus the server certificate (valid
+        for the <code>{state.name || '<name>'}</code> Service, 90 days, renewed 15 days before
+        expiry) — the layout of the Klio quickstart. Creation is refused if any of these names is
+        already taken in the namespace.
       </Typography>
       <Box
         component="dl"
@@ -226,8 +226,8 @@ function TlsAuthTab({ state, update, certManagerInstalled }: TabProps) {
   return (
     <SectionBox headerProps={{ headerStyle: 'normal' }} title="TLS & Authentication">
       <Typography variant="body2" color="text.secondary">
-        mTLS between clients and the server: the server presents its identity, and validates
-        clients against the client CA bundle.
+        mTLS between clients and the server: the server presents its identity, and validates clients
+        against the client CA bundle.
       </Typography>
       <FormControl margin="normal">
         <FormLabel id="create-klioserver-tlsmode-label">Certificates</FormLabel>
@@ -350,8 +350,8 @@ function Tier2Tab({ state, update }: TabProps) {
         <>
           {readOnly && (
             <Alert severity="info" sx={{ mt: 2 }}>
-              A read-only server serves another server&apos;s Tier 2 data: use the same Secret
-              that server uses for its Tier 2 keys.
+              A read-only server serves another server&apos;s Tier 2 data: use the same Secret that
+              server uses for its Tier 2 keys.
             </Alert>
           )}
           <EncryptionFields
@@ -522,7 +522,9 @@ export function CreateKlioServerPage() {
   // user has already typed something else.
   useEffect(() => {
     if (detectedImage) {
-      setState(prev => (prev.image === DEFAULT_KLIO_IMAGE ? { ...prev, image: detectedImage } : prev));
+      setState(prev =>
+        prev.image === DEFAULT_KLIO_IMAGE ? { ...prev, image: detectedImage } : prev
+      );
     }
   }, [detectedImage]);
 
@@ -566,7 +568,14 @@ export function CreateKlioServerPage() {
       );
     }
     return formErrors;
-  }, [state, certManagerInstalled, encryptionSecrets, certManagerResources, manifest, existingNames]);
+  }, [
+    state,
+    certManagerInstalled,
+    encryptionSecrets,
+    certManagerResources,
+    manifest,
+    existingNames,
+  ]);
   const canSubmit = errors.length === 0 && !submitting;
 
   async function handleValidate() {

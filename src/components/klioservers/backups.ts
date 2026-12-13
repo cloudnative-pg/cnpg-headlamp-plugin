@@ -21,11 +21,7 @@ function hasTier(annotations: unknown, tier: string): boolean {
   }
   return Object.entries(annotations as Record<string, unknown>).some(([key, value]) => {
     const segment = key.includes('/') ? key.split('/').pop() : key;
-    return (
-      segment?.toLowerCase() === tier &&
-      !!value &&
-      String(value).toLowerCase() !== 'absent'
-    );
+    return segment?.toLowerCase() === tier && !!value && String(value).toLowerCase() !== 'absent';
   });
 }
 

@@ -121,10 +121,9 @@ function GeneratedKeys({
   return (
     <>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        A random encryption key, encrypted with a new Age identity
-        and stored in Secret <code>{secretName}</code> (keys{' '}
-        <code>{GENERATED_ENCRYPTION_KEY_PATH}</code> and <code>{GENERATED_IDENTITY_PATH}</code>).
-        The Secret is not deleted with the server.
+        A random encryption key, encrypted with a new Age identity and stored in Secret{' '}
+        <code>{secretName}</code> (keys <code>{GENERATED_ENCRYPTION_KEY_PATH}</code> and{' '}
+        <code>{GENERATED_IDENTITY_PATH}</code>). The Secret is not deleted with the server.
       </Typography>
       {error && (
         <Alert severity="error" sx={{ mt: 1 }}>

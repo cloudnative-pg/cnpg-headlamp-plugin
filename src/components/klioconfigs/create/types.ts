@@ -206,10 +206,7 @@ export function deriveKlioConfigSummary(state: KlioConfigCreateFormState): KlioC
   const tier2 =
     state.mode === 'read-only'
       ? 'Recovery'
-      : [
-          state.tier2EnableBackup ? 'Backup' : '',
-          state.tier2EnableRecovery ? 'Recovery' : '',
-        ]
+      : [state.tier2EnableBackup ? 'Backup' : '', state.tier2EnableRecovery ? 'Recovery' : '']
           .filter(Boolean)
           .join(' + ') || 'Disabled';
   return {

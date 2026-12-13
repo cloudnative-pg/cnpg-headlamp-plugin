@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { decodeExecFrame, ExecCapablePod,execCommand } from './podExec';
+import { decodeExecFrame, ExecCapablePod, execCommand } from './podExec';
 
 describe('decodeExecFrame', () => {
   it('decodes binary frames (channel byte + UTF-8)', () => {

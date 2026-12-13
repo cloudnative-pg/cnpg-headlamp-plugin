@@ -30,10 +30,7 @@ export function occupiedNames(resources: PlannedResource[]): { kind: string; nam
 }
 
 /** One validation error per planned name that already exists in the namespace. */
-export function findNameConflicts(
-  resources: PlannedResource[],
-  existing: ExistingNames
-): string[] {
+export function findNameConflicts(resources: PlannedResource[], existing: ExistingNames): string[] {
   const seen = new Set<string>();
   const errors: string[] = [];
   for (const { kind, name } of occupiedNames(resources)) {
@@ -79,7 +76,10 @@ export async function createAllOrNothing(plan: PlannedCreate[], dryRun = false):
     if (!dryRun) {
       for (const item of created.reverse()) {
         try {
-          await item.cls.apiEndpoint.delete(item.resource.metadata.namespace, item.resource.metadata.name);
+          await item.cls.apiEndpoint.delete(
+            item.resource.metadata.namespace,
+            item.resource.metadata.name
+          );
         } catch {
           // Best effort: the original error is the one worth reporting.
         }

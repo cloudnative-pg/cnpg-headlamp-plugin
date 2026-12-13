@@ -136,7 +136,9 @@ describe('buildKlioServerManifest', () => {
       secretAccessKey: { name: 'rustfs-secret', key: 'RUSTFS_SECRET_KEY' },
       customCaBundle: {
         path: 'ca.crt',
-        volume: { secret: { secretName: 'rustfs-tls', items: [{ key: 'ca.crt', path: 'ca.crt' }] } },
+        volume: {
+          secret: { secretName: 'rustfs-tls', items: [{ key: 'ca.crt', path: 'ca.crt' }] },
+        },
       },
     });
   });
@@ -222,7 +224,9 @@ describe('findKlioOperandImage', () => {
     spec: {
       template: {
         spec: {
-          containers: [{ image, env: Object.entries(env).map(([name, value]) => ({ name, value })) }],
+          containers: [
+            { image, env: Object.entries(env).map(([name, value]) => ({ name, value })) },
+          ],
         },
       },
     },
@@ -299,7 +303,9 @@ describe('generated encryption keys', () => {
         type: 'Opaque',
         stringData: { 'encryption-key': 'ARMORED', identity: 'AGE-SECRET-KEY-1X' },
       },
-      expect.objectContaining({ metadata: expect.objectContaining({ name: 'server-sample-tier2-encryption' }) }),
+      expect.objectContaining({
+        metadata: expect.objectContaining({ name: 'server-sample-tier2-encryption' }),
+      }),
     ]);
     const redacted = buildKlioEncryptionSecrets(state, { redact: true }) as any[];
     expect(JSON.stringify(redacted)).not.toContain('AGE-SECRET-KEY');
@@ -307,11 +313,14 @@ describe('generated encryption keys', () => {
 
   it('requires generating and confirming a saved copy', () => {
     expect(
-      getKlioServerValidationErrors({ ...baseState(), tier1Encryption: generated({ generated: undefined }) })
+      getKlioServerValidationErrors({
+        ...baseState(),
+        tier1Encryption: generated({ generated: undefined }),
+      })
     ).toContain('Tier 1 encryption keys have not been generated yet.');
-    expect(getKlioServerValidationErrors({ ...baseState(), tier1Encryption: generated() })).toContain(
-      'Confirm you stored a copy of the Tier 1 keys outside the cluster.'
-    );
+    expect(
+      getKlioServerValidationErrors({ ...baseState(), tier1Encryption: generated() })
+    ).toContain('Confirm you stored a copy of the Tier 1 keys outside the cluster.');
   });
 
   it('never generates Tier 2 keys for a read-only server', () => {
