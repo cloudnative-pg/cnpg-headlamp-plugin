@@ -42,7 +42,7 @@ See [FEATURES.md](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/ma
 - Headlamp >= 0.42 (Desktop, in-cluster, web, or Docker Desktop)
 - A Kubernetes cluster with the [CloudNativePG operator](https://cloudnative-pg.io/docs/devel/installation_upgrade) 1.30 or 1.31 installed (the plugin manages CNPG custom resources)
 
-The plugin supports the CloudNativePG releases it has been tested with, for as long as CloudNativePG [supports them](https://cloudnative-pg.io/docs/devel/supported_releases/). Other releases may work, but are not supported.
+The plugin supports the CloudNativePG minor releases it has been tested with, for as long as CloudNativePG [supports them](https://cloudnative-pg.io/docs/devel/supported_releases/). Other releases may work, but are not supported.
 
 ## Installation
 
