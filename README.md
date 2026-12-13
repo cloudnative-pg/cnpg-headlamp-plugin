@@ -79,6 +79,10 @@ Note: with `-in-cluster`, Headlamp authenticates with its own ServiceAccount, so
 See [CONTRIBUTING.md](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/CONTRIBUTING.md) for development setup, the live-load
 smoke check, and regenerating screenshots.
 
+## Security
+
+See [SECURITY.md](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/SECURITY.md) to report a vulnerability.
+
 ## License
 
 Licensed under the [Apache License 2.0](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/blob/main/LICENSE).
