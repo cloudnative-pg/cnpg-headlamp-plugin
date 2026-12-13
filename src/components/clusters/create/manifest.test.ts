@@ -15,6 +15,7 @@ import {
   KLIO_PG_HBA_LINE,
   KLIO_PLUGIN_NAME,
   recoverySearch,
+  stripCloneBackupConfig,
   suggestKlioConfig,
   validateDryRun,
 } from './types';
@@ -585,5 +586,67 @@ describe('Klio backup configuration choice', () => {
     expect(
       getKlioBackupConfigErrors({ ...state, backupPluginConfigurationRef: 'other' }, choices)
     ).toEqual([]);
+  });
+});
+
+describe('fork backup configuration', () => {
+  function fork(sourceSpec: Record<string, any>, cloneAsReplica = false) {
+    return buildCloneManifest(sourceSpec, {
+      ...defaultFormState(),
+      name: 'fork',
+      startOption: 'clone-live',
+      cloneSourceName: 'origin',
+      cloneSourceNamespace: 'cnpg',
+      cloneAsReplica,
+    }).spec;
+  }
+
+  it.each([false, true])(
+    'never carries the source backup plugins over (replica: %s), keeping the others',
+    asReplica => {
+      const spec = fork(
+        {
+          instances: 1,
+          plugins: [
+            {
+              name: 'barman-cloud.cloudnative-pg.io',
+              isWALArchiver: true,
+              parameters: { barmanObjectName: 'store' },
+            },
+            { name: 'klio.cnpg.io', parameters: { pluginConfigurationRef: 'origin-klio' } },
+            { name: 'custom-archiver.example.com', isWALArchiver: true },
+            { name: 'unrelated.example.com' },
+          ],
+        },
+        asReplica
+      );
+      expect(spec.plugins).toEqual([{ name: 'unrelated.example.com' }]);
+    }
+  );
+
+  it('drops the plugins key when only backup plugins were set', () => {
+    expect(fork({ plugins: [{ name: 'klio.cnpg.io' }] })).not.toHaveProperty('plugins');
+  });
+
+  it('drops the in-tree object store but keeps volume snapshots', () => {
+    const spec = fork({
+      backup: {
+        barmanObjectStore: { destinationPath: 's3://bucket/origin' },
+        retentionPolicy: '30d',
+        volumeSnapshot: { className: 'csi-snapclass' },
+      },
+    });
+    expect(spec.backup).toEqual({ volumeSnapshot: { className: 'csi-snapclass' } });
+    expect(fork({ backup: { barmanObjectStore: {} } })).not.toHaveProperty('backup');
+  });
+
+  it('reports what it removed, for the fork page', () => {
+    expect(
+      stripCloneBackupConfig({
+        plugins: [{ name: 'klio.cnpg.io' }],
+        backup: { barmanObjectStore: {} },
+      })
+    ).toEqual(['backup plugin klio.cnpg.io', 'in-tree barmanObjectStore backup configuration']);
+    expect(stripCloneBackupConfig({ instances: 3 })).toEqual([]);
   });
 });
