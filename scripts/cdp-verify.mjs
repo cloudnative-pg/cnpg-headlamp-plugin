@@ -146,7 +146,7 @@ const routes = [
   [
     'ObjectStores list',
     `/c/${CLUSTER}/cnpg/objectstores`,
-    ['CloudNativePG', 'Backups', 'Object Stores'],
+    ['CloudNativePG', 'Barman Cloud', 'Object Stores'],
   ],
 ];
 

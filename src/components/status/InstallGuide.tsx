@@ -66,6 +66,11 @@ const CHARTS = {
     chartName: 'plugin-barman-cloud',
     fallback: 'https://artifacthub.io/packages/helm/cloudnative-pg/plugin-barman-cloud',
   },
+  klio: {
+    repoName: 'klio',
+    chartName: 'klio-operator-chart',
+    fallback: 'https://artifacthub.io/packages/helm/klio/klio-operator-chart',
+  },
 } as const;
 
 type ChartRef = (typeof CHARTS)[keyof typeof CHARTS];
@@ -857,7 +862,6 @@ export function ComponentCards({
             </CardContent>
           </Card>
 
-        {/* Klio plugin (coming soon) */}
         <Card variant="outlined" sx={{ height: '100%' }}>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
               <CardHeader
@@ -910,14 +914,18 @@ export function ComponentCards({
                     Installed
                   </Button>
                 ) : (
-                  // Stays disabled for everyone until the install action exists; the permission
-                  // wrapper just keeps it consistent with the other Install buttons.
                   <InstallButton
-                    blocked
-                    tooltip="Klio installation isn't available yet."
-                    onClick={() => undefined}
+                    blocked={barmanBlocked}
+                    tooltip={
+                      barmanBlocked
+                        ? 'Install CloudNativePG and cert-manager first — the Klio chart needs them to issue its TLS certificates.'
+                        : operatorNamespace
+                        ? `Opens the official Klio plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
+                        : 'Opens the official Klio plugin chart in the Headlamp App Catalog.'
+                    }
+                    onClick={() => openAppCatalog(CHARTS.klio)}
                   >
-                    Coming soon
+                    Install via App Catalog
                   </InstallButton>
                 )}
                 <LearnMoreRow docsUrl={DOC_URLS.klio} />
