@@ -476,11 +476,11 @@ const BACKUP_PLUGIN_NAMES = new Set([BARMAN_CLOUD_PLUGIN_NAME, KLIO_PLUGIN_NAME]
 
 /**
  * Removes the source's backup configuration from a fork's spec, returning a description of
- * each thing removed. A fork made with pg_basebackup shares its source's PostgreSQL system
- * identifier, so with the same backup configuration both clusters would write WAL and base
- * backups into one archive — under the same server/cluster name — corrupting the source's
- * recovery history once their timelines diverge. Applies to replica forks too: a replica
- * cluster's designated primary archives WAL as well. Other plugins are kept.
+ * each thing removed. The archive's server name defaults to the cluster name, but when the
+ * configuration sets it explicitly (e.g. Barman Cloud's `serverName`) the fork would point at
+ * the source's archive. CloudNativePG refuses to archive the fork's WAL into a non-empty
+ * archive, but a plugin base backup of the fork still completes there, and a later restore of
+ * the source can pick it and fail. Applies to replica forks too. Other plugins are kept.
  */
 export function stripCloneBackupConfig(spec: Record<string, any>): string[] {
   const removed: string[] = [];

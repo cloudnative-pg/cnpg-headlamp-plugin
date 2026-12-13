@@ -567,9 +567,10 @@ function CloneTab({
       {removedBackupConfig.length > 0 && (
         <Alert severity="info" sx={{ mt: 2 }}>
           Backups are not copied to the fork: it leaves out the source&apos;s{' '}
-          {removedBackupConfig.join(' and ')}. The fork shares the source&apos;s PostgreSQL system
-          identifier, so writing to the same backup archive would mix the two clusters&apos; WAL and
-          corrupt the source&apos;s backups. Configure backups for the new cluster separately.
+          {removedBackupConfig.join(' and ')}. If that configuration names the archive explicitly
+          (for example with <code>serverName</code>), backups of the fork would be stored with the
+          source&apos;s, and restoring the source could fail. Configure backups for the new cluster
+          separately.
         </Alert>
       )}
     </SectionBox>
