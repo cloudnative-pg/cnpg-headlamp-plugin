@@ -1,7 +1,7 @@
 # Example: run Headlamp in-cluster with the CNPG plugin installed.
 #
 # The plugin image is pinned to the latest release and bumped automatically
-# by release-please (v0.1.5 is the first release published as an OCI image).
+# by release-please (v0.1.6 is the first release published as an OCI image).
 # See the available versions at:
 # https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases
 apiVersion: apps/v1

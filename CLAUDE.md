@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-This is a freshly scaffolded [Headlamp](https://headlamp.dev/) plugin (via `@kinvolk/headlamp-plugin create`), intended to become a plugin for managing/visualizing [CloudNativePG](https://cloudnative-pg.io/) (CNPG) resources inside Headlamp. `src/index.tsx` currently only contains the generator's placeholder `registerAppBarAction` call — no CNPG-specific functionality has been built yet.
+A [Headlamp](https://headlamp.dev/) plugin for managing and visualizing [CloudNativePG](https://cloudnative-pg.io/) (CNPG) resources. It is released and published on Artifact Hub; `FEATURES.md` lists what it does today, and `README.md` states the supported versions.
 
 ## Commands
 
@@ -17,26 +17,27 @@ Node/npm are managed via `mise` — they aren't on `PATH` by default, so use `mi
 - `npm run tsc` — TypeScript type checking (no separate `tsconfig` targets; single `tsconfig.json` extends the shared Headlamp plugin config)
 - `npm run lint` / `npm run lint-fix` — ESLint (config: `@headlamp-k8s` + `prettier` + `jsx-a11y/recommended`, defined inline in `package.json`)
 - `npm run format` — Prettier (config: `@headlamp-k8s/eslint-config/prettier-config`)
-- `npm test` — run tests with vitest (no test files exist yet; add `*.test.tsx`/`*.test.ts` next to source)
+- `npm test` — run tests with vitest (tests are `*.test.ts`/`*.test.tsx` files next to the source)
 - `npm run storybook` / `npm run storybook-build` — Storybook for isolated component development
-- `npm run i18n [locale]` — extract/add translation strings (e.g. `npm run i18n es`); translations live in `locales/<locale>/translation.json`
+- `npm run i18n [locale]` — extract/add translation strings (e.g. `npm run i18n es`); translations live in `locales/<locale>/translation.json`. The plugin is not localized yet
 - `npm run package` — produce a distributable tarball of the plugin
 
-There is no single-test-file runner script exposed; use vitest's own filtering (e.g. `npx headlamp-plugin test <pattern>` or vitest CLI flags) once test files exist.
+There is no single-test-file runner script exposed; use vitest's own filtering (e.g. `npx headlamp-plugin test <pattern>` or vitest CLI flags).
+
+CI runs `lint`, `tsc`, `test` and `build`. A separate smoke test (`scripts/cdp-verify.mjs`, see `CONTRIBUTING.md`) loads the plugin in a real Headlamp.
 
 ## Architecture
 
 Headlamp plugins are React/TypeScript modules that register into a running Headlamp app via imperative `register*` calls from `@kinvolk/headlamp-plugin/lib`, evaluated once at plugin load time (see `src/index.tsx`). There is no framework-managed routing/entry lifecycle beyond this — everything the plugin does (sidebar entries, app bar actions, custom resource tables, detail-view customizations, map/graph visualizations, charts) is registered explicitly, typically as top-level calls or components passed into those registration functions.
 
 Key registration entry points (all imported from `@kinvolk/headlamp-plugin/lib`):
-- `registerAppBarAction` — add UI to the top app bar
+- `registerRoute` — add the list, detail and creation pages
 - `registerSidebarEntry` / `registerSidebarEntryFilter` — customize navigation
-- Resource/detail-view and custom table registration — used to surface CNPG custom resources (Clusters, Backups, Poolers, etc.) once CNPG CRD types are modeled
-- Map/graph edge helpers (e.g. `makeKubeToKubeEdge`) — for visualizing relationships between CNPG resources
+- `registerMapSource` / `registerKindIcon` — show CNPG resources on the Headlamp map (see `src/mapView.tsx`)
 
-Since this plugin will target CloudNativePG CRDs, the `official-plugins/cert-manager`, `official-plugins/flux`, and `official-plugins/keda` examples under `node_modules/@kinvolk/headlamp-plugin/official-plugins/` are the most relevant references for the CRD-integration pattern this plugin will need (defining a resource class, listing/detail views, and optionally a map view). See `AGENTS.md` in this repo for a fuller index of example and official plugins bundled in `node_modules`, organized by topic (CRDs, map views, charts/metrics, i18n).
+The source is organized as `src/components/<resource>/` for the pages of each resource (typically `List.tsx`, `Detail.tsx` and a creation page), `src/components/common/` for shared pieces, and `src/resources/` for the resource classes and parsing logic. For new patterns, the `official-plugins/cert-manager`, `official-plugins/flux`, and `official-plugins/keda` examples under `node_modules/@kinvolk/headlamp-plugin/official-plugins/` are the closest references. See `AGENTS.md` in this repo for a fuller index of example and official plugins bundled in `node_modules`, organized by topic (CRDs, map views, charts/metrics, i18n).
 
-`i18n` uses the `useTranslation()` hook from `@kinvolk/headlamp-plugin/i18n`, not `react-i18next` directly.
+When adding translations, use the `useTranslation()` hook from `@kinvolk/headlamp-plugin/i18n`, not `react-i18next` directly.
 
 ### Backups: target the Barman Cloud plugin, not in-tree barman-cloud
 
@@ -65,7 +66,7 @@ These cost real debugging time — check here before re-deriving them:
 
 Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>[optional scope]: <description>`, e.g. `feat(clusters): add switchover action` or `fix: pin smoke-test's headlamp checkout to v0.45.0`. This is required, not just style — `release-please` (see `release-please-config.json`) parses commit types to decide version bumps and generate `CHANGELOG.md`, so a miscategorized type has a real effect on the next release.
 
-- Common types: `feat` (new user-facing functionality — triggers a minor bump), `fix` (bug fix — triggers a patch bump), `chore`, `docs`, `refactor`, `test`, `ci`, `build`. A breaking change adds `!` after the type/scope (e.g. `feat!:`) or a `BREAKING CHANGE:` footer — triggers a major bump (or a minor bump pre-1.0, per `bump-minor-pre-major` in the config).
+- Common types: `feat` (new user-facing functionality), `fix` (bug fix), `chore`, `docs`, `refactor`, `test`, `ci`, `build`. A breaking change adds `!` after the type/scope (e.g. `feat!:`) or a `BREAKING CHANGE:` footer. Before 1.0, `feat` and `fix` both bump the patch version and a breaking change bumps the minor one; from 1.0, `fix` bumps patch, `feat` minor and a breaking change major.
 - Scope (optional) is a short noun for the affected area, e.g. `(clusters)`, `(backups)`, `(ci)`.
 - Description is imperative mood, lowercase, no trailing period.
 - Body (optional, blank line after the subject) explains *why*, not a restatement of the diff.
@@ -75,4 +76,3 @@ Commit subjects follow [Conventional Commits](https://www.conventionalcommits.or
 ## Notes
 
 - `AGENTS.md` in the repo root was generated by the scaffolding tool and contains a curated map of example/official plugins under `node_modules/@kinvolk/headlamp-plugin/`; consult it before implementing a new pattern (CRD tables, detail views, maps, charts) to find the closest existing example rather than starting from scratch.
-- `package.json` still has placeholder `name`/`description` metadata (`"Your Headlamp plugin"`) — update it once the plugin's actual scope is defined.
