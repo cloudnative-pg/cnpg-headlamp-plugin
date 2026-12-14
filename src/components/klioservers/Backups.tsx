@@ -15,7 +15,7 @@ import {
   formatLsn,
   KlioBackupEntry,
   parseListBackups,
-} from './backups';
+} from './listBackups';
 
 // Green check for a present tier, empty cell otherwise — same explicit tones as the cluster
 // details page's health icon, since Headlamp's own success.main is unreadable in dark mode.

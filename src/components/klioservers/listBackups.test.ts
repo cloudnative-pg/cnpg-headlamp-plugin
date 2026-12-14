@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBackupDuration, formatBackupTime, formatLsn, parseListBackups } from './backups';
+import { formatBackupDuration, formatBackupTime, formatLsn, parseListBackups } from './listBackups';
 
 const SAMPLE_OUTPUT = `[{"name":"backup-20260929142216","clusterName":"cluster-example","startLsn":100877792,"endLsn":117440608,"startWal":"000000010000000000000006","endWal":"000000010000000000000007","tli":1,"segmentSize":16777216,"backupLabel":"START WAL LOCATION: 0/60345E0 (file 000000010000000000000006)\\nCHECKPOINT LOCATION: 0/6034670\\nBACKUP METHOD: streamed\\nBACKUP FROM: standby\\nSTART TIME: 2026-09-29 14:22:16 UTC\\nLABEL: backup-20260929142216\\nSTART TIMELINE: 1\\n","tablespaceMap":"","pgData":"/var/lib/postgresql/data/pgdata","annotations":{"klio.io/tier1":"present"},"startedAt":1790691736,"stoppedAt":1790691737}]`;
 
