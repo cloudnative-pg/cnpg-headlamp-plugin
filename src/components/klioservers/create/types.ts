@@ -16,7 +16,7 @@ export type KlioTlsMode = 'cert-manager' | 'existing';
  *  list permission, non-standard install, ...). Bumped by Renovate (see renovate.json): keep
  *  the marker comment directly above and the `'<image>:<tag>'` literal on one line. */
 // renovate: datasource=docker
-export const DEFAULT_KLIO_IMAGE = 'ghcr.io/cloudnative-pg/klio:v0.0.21';
+export const DEFAULT_KLIO_IMAGE = 'ghcr.io/cloudnative-pg/klio:v0.1.2';
 
 export type { KlioFileReferenceState, KlioTlsIdentityFormState };
 
