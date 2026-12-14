@@ -24,7 +24,6 @@ import { SecretKeyRef } from '../../../resources/objectStore';
 import { DryRunState, validateDryRun } from '../../clusters/create/types';
 import { AuthDisabledButton } from '../../common/AuthDisabledButton';
 import { ImmutableNote } from '../../common/ImmutableNote';
-import { KlioExperimentalBanner } from '../../common/klio';
 import { FileReferenceFields, TlsIdentityFields } from '../../common/KlioSecretFileFields';
 import {
   createAllOrNothing,
@@ -627,7 +626,6 @@ export function CreateKlioServerPage() {
       <Typography variant="h1" component="h1" sx={{ mb: 2 }}>
         New Klio Server
       </Typography>
-      <KlioExperimentalBanner />
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs

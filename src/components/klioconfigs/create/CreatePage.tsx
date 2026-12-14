@@ -24,7 +24,6 @@ import { PluginConfiguration } from '../../../resources/pluginConfiguration';
 import { DryRunState, validateDryRun } from '../../clusters/create/types';
 import { AuthDisabledButton } from '../../common/AuthDisabledButton';
 import { ImmutableNote } from '../../common/ImmutableNote';
-import { KlioExperimentalBanner } from '../../common/klio';
 import { FileReferenceFields, TlsIdentityFields } from '../../common/KlioSecretFileFields';
 import {
   createAllOrNothing,
@@ -460,7 +459,6 @@ export function CreateKlioConfigPage() {
       <Typography variant="h1" component="h1" sx={{ mb: 2 }}>
         New Klio Client Config
       </Typography>
-      <KlioExperimentalBanner />
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs

@@ -2,7 +2,6 @@ import { K8s, Router } from '@kinvolk/headlamp-plugin/lib';
 import { SectionBox } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
-import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import { useHistory } from 'react-router-dom';
 
@@ -24,30 +23,6 @@ export function useKlioCrdInstalled(): boolean | null {
   }
   const names = new Set(crds.map(crd => crd.getName()));
   return names.has(KLIO_SERVER_CRD) && names.has(KLIO_PLUGINCONFIGURATION_CRD);
-}
-
-/** Klio's experimental notice, colored like the announcement bar of the Klio documentation.
- *  Names Klio explicitly (the docs say "This software"), so it isn't read as being about this
- *  plugin. A fixed orange-on-black rather than MUI's warning Alert, whose text is
- *  near-invisible in Headlamp's dark theme (see KlioNotInstalled below). */
-export function KlioExperimentalBanner() {
-  return (
-    <Box
-      role="note"
-      sx={{
-        bgcolor: '#ffa500',
-        color: '#000000',
-        borderRadius: 1,
-        px: 2,
-        py: 1,
-        mb: 2,
-        textAlign: 'center',
-        fontWeight: 600,
-      }}
-    >
-      ⚠️ Klio is experimental and under heavy development. ⚠️
-    </Box>
-  );
 }
 
 /** Shown by the Klio views instead of an empty/broken list when the Klio CRDs aren't

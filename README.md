@@ -31,7 +31,7 @@ A [Headlamp](https://headlamp.dev/) plugin for managing and visualizing [CloudNa
 - **Poolers (PgBouncer)**: list/detail views and a guided creation form
 - **Backups** and **Scheduled Backups**: on-demand and cron-scheduled backups (through CNPG-I plugins such as Barman Cloud and Klio, or volume snapshots, not the deprecated in-tree `barmanObjectStore`), with a graphical cron editor and a "trigger now" action
 - **Object Stores**: manage the `ObjectStore` CRs backing the Barman Cloud plugin, see which clusters use each one, and recover a server's backups into a new cluster
-- **Klio** (experimental): create and monitor Klio Servers, list the backups they hold, and create the client configuration that lets a cluster back up to them
+- **Klio**: create and monitor Klio Servers, list the backups they hold, and create the client configuration that lets a cluster back up to them
 - **Database objects**: list/detail/create views for `Database`, `DatabaseRole`, `Publication`, and `Subscription`
 - **Image Catalogs / Cluster Image Catalogs**: manage available Postgres operand images
 - **Operator status page**: installed CNPG CRDs, operator health, and detected CNPG-i plugins
