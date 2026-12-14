@@ -60,6 +60,9 @@ export interface ClusterCreateFormState {
   cloneSourceName: string;
   cloneAsReplica: boolean;
   cloneSingleInstance: boolean;
+  // The user's changes to which source plugins the fork gets, by plugin name. Plugins not
+  // listed keep their default (see getClonePlugins).
+  clonePluginChoices: Record<string, boolean>;
   // PostgreSQL image.
   imageSource: ImageSource;
   imageName: string;
@@ -112,6 +115,7 @@ export function defaultFormState(): ClusterCreateFormState {
     cloneSourceName: '',
     cloneAsReplica: false,
     cloneSingleInstance: false,
+    clonePluginChoices: {},
     imageSource: 'default',
     imageName: '',
     imageCatalogKind: 'ClusterImageCatalog',
@@ -474,27 +478,56 @@ const CLONE_SPEC_KEYS_DROPPED = [
 // archive_command, so it never sets isWALArchiver and has to be listed explicitly.
 const BACKUP_PLUGIN_NAMES = new Set([BARMAN_CLOUD_PLUGIN_NAME, KLIO_PLUGIN_NAME]);
 
-/**
- * Removes the source's backup configuration from a fork's spec, returning a description of
- * each thing removed. The archive's server name defaults to the cluster name, but when the
- * configuration sets it explicitly (e.g. Barman Cloud's `serverName`) the fork would point at
- * the source's archive. CloudNativePG refuses to archive the fork's WAL into a non-empty
- * archive, but a plugin base backup of the fork still completes there, and a later restore of
- * the source can pick it and fail. Applies to replica forks too. Other plugins are kept.
- */
-export function stripCloneBackupConfig(spec: Record<string, any>): string[] {
-  const removed: string[] = [];
+/** One of the source cluster's plugins, as offered on the fork page. */
+export interface ClonePlugin {
+  name: string;
+  parameters: Record<string, string>;
+  isWALArchiver: boolean;
+  /** A known backup plugin or any WAL archiver. */
+  isBackup: boolean;
+  disabledOnSource: boolean;
+  /** Can't be copied, whatever the user chose. */
+  locked: boolean;
+  /** Whether the fork gets it. */
+  copy: boolean;
+}
 
+/**
+ * Lists the source's plugins and whether each one goes to the fork. Backup plugins and plugins
+ * disabled on the source are left out unless the user picks them. Klio is never copied: it
+ * stores backups under the PluginConfiguration's clusterName, so the fork would stream as the
+ * source, and a pg_basebackup fork shares its system ID.
+ */
+export function getClonePlugins(
+  sourceSpec: Record<string, any>,
+  choices: Record<string, boolean> = {}
+): ClonePlugin[] {
+  const plugins = Array.isArray(sourceSpec?.plugins) ? sourceSpec.plugins : [];
+  return plugins.map(plugin => {
+    const name: string = plugin.name;
+    const isBackup = !!plugin.isWALArchiver || BACKUP_PLUGIN_NAMES.has(name);
+    const disabledOnSource = plugin.enabled === false;
+    const locked = name === KLIO_PLUGIN_NAME;
+    return {
+      name,
+      parameters: plugin.parameters ?? {},
+      isWALArchiver: !!plugin.isWALArchiver,
+      isBackup,
+      disabledOnSource,
+      locked,
+      copy: !locked && (choices[name] ?? (!isBackup && !disabledOnSource)),
+    };
+  });
+}
+
+/**
+ * Removes from a fork's spec the plugins that aren't copied and the in-tree object store,
+ * which would share the source's archive (see the fork page's warnings for plugins).
+ */
+function stripCloneConfig(spec: Record<string, any>, choices: Record<string, boolean>) {
   if (Array.isArray(spec.plugins)) {
-    const kept = spec.plugins.filter(
-      (plugin: { name?: string; isWALArchiver?: boolean }) =>
-        !(plugin?.isWALArchiver || (plugin?.name && BACKUP_PLUGIN_NAMES.has(plugin.name)))
-    );
-    for (const plugin of spec.plugins) {
-      if (!kept.includes(plugin)) {
-        removed.push(`backup plugin ${plugin.name}`);
-      }
-    }
+    const copied = getClonePlugins(spec, choices);
+    const kept = spec.plugins.filter((_: unknown, index: number) => copied[index].copy);
     if (kept.length > 0) {
       spec.plugins = kept;
     } else {
@@ -502,18 +535,15 @@ export function stripCloneBackupConfig(spec: Record<string, any>): string[] {
     }
   }
 
-  // The deprecated in-tree integration: same archive, same problem. retentionPolicy only
-  // applies to it. Volume snapshots belong to each cluster, so they stay.
+  // The deprecated in-tree integration. retentionPolicy only applies to it. Volume snapshots
+  // belong to each cluster, so they stay.
   if (spec.backup?.barmanObjectStore) {
     delete spec.backup.barmanObjectStore;
     delete spec.backup.retentionPolicy;
-    removed.push('in-tree barmanObjectStore backup configuration');
     if (Object.keys(spec.backup).length === 0) {
       delete spec.backup;
     }
   }
-
-  return removed;
 }
 
 // The external cluster entry added to a forked cluster's spec, pointing at the source cluster's
@@ -548,7 +578,7 @@ export function buildCloneManifest(sourceSpec: Record<string, any>, state: Clust
   for (const key of CLONE_SPEC_KEYS_DROPPED) {
     delete spec[key];
   }
-  stripCloneBackupConfig(spec);
+  stripCloneConfig(spec, state.clonePluginChoices);
 
   const sourceName = state.cloneSourceName.trim();
   spec.bootstrap = { pg_basebackup: { source: sourceName } };

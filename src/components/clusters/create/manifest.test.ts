@@ -7,6 +7,7 @@ import {
   collectParameters,
   defaultFormState,
   deriveSummary,
+  getClonePlugins,
   getKlioBackupConfigErrors,
   getValidationErrors,
   initialFormStateFromSearch,
@@ -15,7 +16,6 @@ import {
   KLIO_PG_HBA_LINE,
   KLIO_PLUGIN_NAME,
   recoverySearch,
-  stripCloneBackupConfig,
   suggestKlioConfig,
   validateDryRun,
 } from './types';
@@ -590,7 +590,11 @@ describe('Klio backup configuration choice', () => {
 });
 
 describe('fork backup configuration', () => {
-  function fork(sourceSpec: Record<string, any>, cloneAsReplica = false) {
+  function fork(
+    sourceSpec: Record<string, any>,
+    cloneAsReplica = false,
+    clonePluginChoices: Record<string, boolean> = {}
+  ) {
     return buildCloneManifest(sourceSpec, {
       ...defaultFormState(),
       name: 'fork',
@@ -598,11 +602,12 @@ describe('fork backup configuration', () => {
       cloneSourceName: 'origin',
       cloneSourceNamespace: 'cnpg',
       cloneAsReplica,
+      clonePluginChoices,
     }).spec;
   }
 
   it.each([false, true])(
-    'never carries the source backup plugins over (replica: %s), keeping the others',
+    'leaves backup plugins out by default (replica: %s), keeping the others',
     asReplica => {
       const spec = fork(
         {
@@ -640,13 +645,28 @@ describe('fork backup configuration', () => {
     expect(fork({ backup: { barmanObjectStore: {} } })).not.toHaveProperty('backup');
   });
 
-  it('reports what it removed, for the fork page', () => {
+  it('copies what the user picked, and drops what they unpicked', () => {
+    const plugins = [
+      { name: BARMAN_CLOUD_PLUGIN_NAME, isWALArchiver: true },
+      { name: 'unrelated.example.com' },
+    ];
     expect(
-      stripCloneBackupConfig({
-        plugins: [{ name: 'klio.cnpg.io' }],
-        backup: { barmanObjectStore: {} },
-      })
-    ).toEqual(['backup plugin klio.cnpg.io', 'in-tree barmanObjectStore backup configuration']);
-    expect(stripCloneBackupConfig({ instances: 3 })).toEqual([]);
+      fork({ plugins }, false, {
+        [BARMAN_CLOUD_PLUGIN_NAME]: true,
+        'unrelated.example.com': false,
+      }).plugins
+    ).toEqual([plugins[0]]);
+  });
+
+  it('never copies Klio', () => {
+    expect(
+      fork({ plugins: [{ name: KLIO_PLUGIN_NAME }] }, false, { [KLIO_PLUGIN_NAME]: true })
+    ).not.toHaveProperty('plugins');
+  });
+
+  it('leaves out by default a plugin disabled on the source', () => {
+    const spec = { plugins: [{ name: 'unrelated.example.com', enabled: false }] };
+    expect(getClonePlugins(spec)[0]).toMatchObject({ disabledOnSource: true, copy: false });
+    expect(fork(spec)).not.toHaveProperty('plugins');
   });
 });
