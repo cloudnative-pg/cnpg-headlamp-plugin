@@ -79,6 +79,7 @@ import {
 import { launchConnectActivity } from './connect';
 import { FenceAction } from './fence';
 import { ForkClusterAction } from './fork';
+import { PrimaryHeartbeat } from './heartbeat';
 import { HibernateDetailAction } from './hibernate';
 import { LogsTab } from './logs/LogsTab';
 import { PostgresqlConfigSection } from './postgresqlConfig/PostgresqlConfigSection';
@@ -275,11 +276,14 @@ function StatCard({
   icon,
   title,
   value,
+  adornment,
   bareIcon,
 }: {
   icon: ReactNode;
   title: string;
   value: ReactNode;
+  /** Shown at the right edge of the card. */
+  adornment?: ReactNode;
   bareIcon?: boolean;
 }) {
   return (
@@ -323,6 +327,7 @@ function StatCard({
             {value}
           </Typography>
         </Box>
+        {adornment && <Box sx={{ ml: 'auto' }}>{adornment}</Box>}
       </CardContent>
     </Card>
   );
@@ -388,6 +393,14 @@ function SummaryStrip({ cluster }: { cluster: Cluster }) {
           icon={<Icon icon="mdi:crown-outline" width={18} height={18} />}
           title="Primary"
           value={cluster.currentPrimary ?? '-'}
+          adornment={
+            <PrimaryHeartbeat
+              key={`${cluster.cluster}/${cluster.getNamespace()}/${cluster.getName()}`}
+              name={cluster.getName()}
+              namespace={cluster.getNamespace()!}
+              cluster={cluster.cluster}
+            />
+          }
         />
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={2.4}>
