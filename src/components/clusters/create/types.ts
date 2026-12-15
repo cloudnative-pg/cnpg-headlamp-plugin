@@ -60,9 +60,6 @@ export interface ClusterCreateFormState {
   cloneSourceName: string;
   cloneAsReplica: boolean;
   cloneSingleInstance: boolean;
-  // The user's changes to which source plugins the fork gets, by plugin name. Plugins not
-  // listed keep their default (see getClonePlugins).
-  clonePluginChoices: Record<string, boolean>;
   // PostgreSQL image.
   imageSource: ImageSource;
   imageName: string;
@@ -115,7 +112,6 @@ export function defaultFormState(): ClusterCreateFormState {
     cloneSourceName: '',
     cloneAsReplica: false,
     cloneSingleInstance: false,
-    clonePluginChoices: {},
     imageSource: 'default',
     imageName: '',
     imageCatalogKind: 'ClusterImageCatalog',
@@ -474,66 +470,13 @@ const CLONE_SPEC_KEYS_DROPPED = [
   'superuserSecret',
 ];
 
-// Backup plugins identified by name. Klio streams WAL itself rather than through
-// archive_command, so it never sets isWALArchiver and has to be listed explicitly.
-const BACKUP_PLUGIN_NAMES = new Set([BARMAN_CLOUD_PLUGIN_NAME, KLIO_PLUGIN_NAME]);
-
-/** One of the source cluster's plugins, as offered on the fork page. */
-export interface ClonePlugin {
-  name: string;
-  parameters: Record<string, string>;
-  isWALArchiver: boolean;
-  /** A known backup plugin or any WAL archiver. */
-  isBackup: boolean;
-  disabledOnSource: boolean;
-  /** Can't be copied, whatever the user chose. */
-  locked: boolean;
-  /** Whether the fork gets it. */
-  copy: boolean;
-}
-
 /**
- * Lists the source's plugins and whether each one goes to the fork. Backup plugins and plugins
- * disabled on the source are left out unless the user picks them. Klio is never copied: it
- * stores backups under the PluginConfiguration's clusterName, so the fork would stream as the
- * source, and a pg_basebackup fork shares its system ID.
+ * Removes from a fork's spec the plugins and the in-tree object store. The plugin can't know
+ * which plugins are backup plugins (and a fork sharing the source's archive could break a
+ * restore of the source), so none is copied and the fork page says so.
  */
-export function getClonePlugins(
-  sourceSpec: Record<string, any>,
-  choices: Record<string, boolean> = {}
-): ClonePlugin[] {
-  const plugins = Array.isArray(sourceSpec?.plugins) ? sourceSpec.plugins : [];
-  return plugins.map(plugin => {
-    const name: string = plugin.name;
-    const isBackup = !!plugin.isWALArchiver || BACKUP_PLUGIN_NAMES.has(name);
-    const disabledOnSource = plugin.enabled === false;
-    const locked = name === KLIO_PLUGIN_NAME;
-    return {
-      name,
-      parameters: plugin.parameters ?? {},
-      isWALArchiver: !!plugin.isWALArchiver,
-      isBackup,
-      disabledOnSource,
-      locked,
-      copy: !locked && (choices[name] ?? (!isBackup && !disabledOnSource)),
-    };
-  });
-}
-
-/**
- * Removes from a fork's spec the plugins that aren't copied and the in-tree object store,
- * which would share the source's archive (see the fork page's warnings for plugins).
- */
-function stripCloneConfig(spec: Record<string, any>, choices: Record<string, boolean>) {
-  if (Array.isArray(spec.plugins)) {
-    const copied = getClonePlugins(spec, choices);
-    const kept = spec.plugins.filter((_: unknown, index: number) => copied[index].copy);
-    if (kept.length > 0) {
-      spec.plugins = kept;
-    } else {
-      delete spec.plugins;
-    }
-  }
+function stripCloneConfig(spec: Record<string, any>) {
+  delete spec.plugins;
 
   // The deprecated in-tree integration. retentionPolicy only applies to it. Volume snapshots
   // belong to each cluster, so they stay.
@@ -578,7 +521,7 @@ export function buildCloneManifest(sourceSpec: Record<string, any>, state: Clust
   for (const key of CLONE_SPEC_KEYS_DROPPED) {
     delete spec[key];
   }
-  stripCloneConfig(spec, state.clonePluginChoices);
+  stripCloneConfig(spec);
 
   const sourceName = state.cloneSourceName.trim();
   spec.bootstrap = { pg_basebackup: { source: sourceName } };
