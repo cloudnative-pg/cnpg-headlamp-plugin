@@ -28,18 +28,15 @@ import { StorageSizeClassFields } from '../../common/StorageSizeClassFields';
 import { YamlPreview } from '../../common/YamlPreview';
 import {
   BackupKind,
-  BARMAN_CLOUD_PLUGIN_NAME,
   buildCloneManifest,
   buildClusterManifest,
   CatalogKind,
   CloneLinkOptions,
-  ClonePlugin,
   cloneSearch,
   ClusterCreateFormState,
   collectParameters,
   deriveSummary,
   DryRunState,
-  getClonePlugins,
   getKlioBackupConfigErrors,
   getValidationErrors,
   ImageSource,
@@ -491,62 +488,6 @@ function GeneralTab({
   );
 }
 
-function ClonePluginOption({
-  plugin,
-  onChange,
-}: {
-  plugin: ClonePlugin;
-  onChange: (copy: boolean) => void;
-}) {
-  const tags = [
-    plugin.isWALArchiver && 'WAL archiver',
-    plugin.disabledOnSource && 'disabled on the source',
-  ].filter(Boolean);
-  const parameters = Object.entries(plugin.parameters)
-    .map(([key, value]) => `${key}=${value}`)
-    .join(', ');
-
-  return (
-    <Box>
-      <FormControlLabel
-        sx={{ display: 'flex' }}
-        control={
-          <Checkbox
-            checked={plugin.copy}
-            disabled={plugin.locked}
-            onChange={e => onChange(e.target.checked)}
-          />
-        }
-        label={tags.length > 0 ? `${plugin.name} (${tags.join(', ')})` : plugin.name}
-      />
-      {parameters && (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', ml: 4, wordBreak: 'break-word' }}
-        >
-          {parameters}
-        </Typography>
-      )}
-      {plugin.locked && (
-        <Alert severity="info" sx={{ ml: 4 }}>
-          Can&apos;t be copied: Klio stores backups under the configuration&apos;s cluster name, so
-          the fork would write as the source. Give the fork its own PluginConfiguration.
-        </Alert>
-      )}
-      {plugin.copy && plugin.isBackup && (
-        <Alert severity="warning" sx={{ ml: 4 }}>
-          {plugin.name !== BARMAN_CLOUD_PLUGIN_NAME
-            ? "The fork gets the same parameters. If they point to the source's archive, restoring the source could fail."
-            : plugin.parameters.serverName
-            ? `serverName is set to "${plugin.parameters.serverName}": backups of the fork would be stored under that name in the same ObjectStore, possibly with the source's, and restoring the source could fail.`
-            : "The fork uses the same ObjectStore, under its own name. Don't reuse the name of a cluster that already has backups there."}
-        </Alert>
-      )}
-    </Box>
-  );
-}
-
 // Minimal start-from-scratch of the clone flow: the rest of the spec comes verbatim from the
 // source cluster (see buildCloneManifest), so this only asks for what the source doesn't
 // determine — the new name and whether to keep streaming from the source afterwards.
@@ -562,7 +503,7 @@ function CloneTab({
   originError: unknown;
 }) {
   const nameInvalid = !!state.name && !NAME_PATTERN.test(state.name);
-  const plugins = getClonePlugins(originCluster?.spec ?? {}, state.clonePluginChoices);
+  const plugins: { name: string }[] = originCluster?.spec.plugins ?? [];
   const hasInTreeBackup = !!originCluster?.spec.backup?.barmanObjectStore;
   return (
     <SectionBox headerProps={{ headerStyle: 'normal' }} title="Fork from a live cluster">
@@ -616,24 +557,12 @@ function CloneTab({
         label="Single instance (cheaper — for inspection/testing) instead of matching the source's instance count"
       />
       {plugins.length > 0 && (
-        <Box sx={{ mt: 2 }}>
-          <Typography variant="subtitle2">Plugins</Typography>
-          <Typography variant="body2" color="text.secondary">
-            The fork gets only the selected plugins. It may not work without one that the source
-            requires. Backup plugins start unselected.
-          </Typography>
-          {plugins.map(plugin => (
-            <ClonePluginOption
-              key={plugin.name}
-              plugin={plugin}
-              onChange={copy =>
-                update({
-                  clonePluginChoices: { ...state.clonePluginChoices, [plugin.name]: copy },
-                })
-              }
-            />
-          ))}
-        </Box>
+        <Alert severity="info" sx={{ mt: 2 }}>
+          Plugins are not copied to the fork: it leaves out the source&apos;s{' '}
+          {plugins.map(plugin => plugin.name).join(', ')}. Add the ones the new cluster needs
+          afterwards. Backup plugins in particular could make the fork store its backups with the
+          source&apos;s.
+        </Alert>
       )}
       {hasInTreeBackup && (
         <Alert severity="info" sx={{ mt: 2 }}>
