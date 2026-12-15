@@ -702,7 +702,10 @@ export function OperatorStatus() {
   // `?tab=install` lets other pages (e.g. the "not installed" alerts) deep-link straight to
   // the Installation tab.
   const location = useLocation();
-  const requestedTab = new URLSearchParams(location.search).get('tab');
+  const searchParams = new URLSearchParams(location.search);
+  const requestedTab = searchParams.get('tab');
+  // `?component=<id>` additionally scrolls to that component's card (id `install-<id>`).
+  const requestedComponent = searchParams.get('component');
   const [activeTab, setActiveTab] = useState<'status' | 'install'>(
     requestedTab === 'install' ? 'install' : 'status'
   );
@@ -711,6 +714,13 @@ export function OperatorStatus() {
       setActiveTab('install');
     }
   }, [showStatus, activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'install' || !requestedComponent) return;
+    document
+      .getElementById(`install-${requestedComponent}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [activeTab, requestedComponent]);
 
   const statusContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

@@ -38,7 +38,9 @@ export function BarmanCloudNotInstalled({ title }: { title: string }) {
             component="button"
             underline="always"
             sx={{ mr: 1 }}
-            onClick={() => history.push(`${createRouteURL('CNPG Status')}?tab=install`)}
+            onClick={() =>
+              history.push(`${createRouteURL('CNPG Status')}?tab=install&component=barman-cloud`)
+            }
           >
             Installation
           </Link>
