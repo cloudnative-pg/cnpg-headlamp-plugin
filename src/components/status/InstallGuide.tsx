@@ -5,10 +5,14 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import Link from '@mui/material/Link';
 import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useSnackbar } from 'notistack';
@@ -16,6 +20,13 @@ import { useState } from 'react';
 import { useHistory } from 'react-router-dom';
 import { AuthDisabledButton } from '../common/AuthDisabledButton';
 import { CnpgLogo } from '../common/CnpgLogo';
+import {
+  buildBarmanHelmInstall,
+  buildCertManagerHelmInstall,
+  buildCnpgHelmInstall,
+} from './helmInstall';
+import { buildKlioHelmInstall, shouldEnablePrometheus } from './klioInstall';
+import { usePrometheusOperator } from './usePrometheusOperator';
 
 const { createRouteURL } = Router;
 
@@ -48,7 +59,8 @@ export function getCustomCreatedNamespaces(
 
 // Deep links into the Headlamp App Catalog's chart-detail route
 // (/helm/:repoName/charts/:chartName), which resolves the official, CNCF-published charts via
-// ArtifactHub. When the App Catalog route isn't registered (e.g. Headlamp running without the
+// ArtifactHub. Klio is not listed: its chart is an OCI artifact, which the App Catalog can't
+// install (see KlioHelmInstall). When the App Catalog route isn't registered (e.g. Headlamp running without the
 // app-catalog plugin), fall back to opening the same ArtifactHub chart page in a new tab.
 const CHARTS = {
   cnpg: {
@@ -65,11 +77,6 @@ const CHARTS = {
     repoName: 'cloudnative-pg',
     chartName: 'plugin-barman-cloud',
     fallback: 'https://artifacthub.io/packages/helm/cloudnative-pg/plugin-barman-cloud',
-  },
-  klio: {
-    repoName: 'klio',
-    chartName: 'klio-operator-chart',
-    fallback: 'https://artifacthub.io/packages/helm/klio/klio-operator-chart',
   },
 } as const;
 
@@ -458,6 +465,156 @@ function RequiredValuesNote({ values }: { values: string }) {
   );
 }
 
+/** A copyable block of text (a shell command or a values file). */
+function CopyBlock({
+  label,
+  text,
+  copiedMessage,
+}: {
+  label: string;
+  text: string;
+  copiedMessage: string;
+}) {
+  const { enqueueSnackbar } = useSnackbar();
+  return (
+    <Box
+      sx={theme => ({
+        display: 'flex',
+        alignItems: 'flex-start',
+        gap: 1,
+        p: 1,
+        borderRadius: 1,
+        backgroundColor: theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.06)' : '#eef1f6',
+      })}
+    >
+      <Box
+        component="pre"
+        sx={{ m: 0, flexGrow: 1, fontSize: 11, overflowX: 'auto', color: 'text.secondary' }}
+      >
+        {text}
+      </Box>
+      <Tooltip title="Copy to clipboard">
+        <IconButton
+          size="small"
+          aria-label={`Copy ${label}`}
+          onClick={() => {
+            navigator.clipboard
+              .writeText(text)
+              .then(() => enqueueSnackbar(copiedMessage, { variant: 'success' }))
+              .catch((err: unknown) =>
+                enqueueSnackbar(err instanceof Error ? err.message : `Failed to copy ${label}`, {
+                  variant: 'error',
+                })
+              );
+          }}
+        >
+          <Icon icon="mdi:content-copy" width={16} height={16} />
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+}
+
+/**
+ * Install instructions for the Klio operator. Its chart is an OCI artifact and the Headlamp App
+ * Catalog can't install those (it adds a Helm repository first, which fails for oci:// URLs), so
+ * the guide shows the `helm` command instead. `prometheus.enable` follows what the cluster
+ * offers, and the user can override it when the detection is wrong or inconclusive.
+ */
+function KlioHelmInstall({
+  blocked,
+  operatorNamespace,
+}: {
+  blocked: boolean;
+  operatorNamespace: string | null;
+}) {
+  const detected = usePrometheusOperator();
+  // null = follow the detection until the user decides.
+  const [override, setOverride] = useState<boolean | null>(null);
+  const prometheus = override ?? shouldEnablePrometheus(detected);
+  const command = buildKlioHelmInstall({ namespace: operatorNamespace, prometheus });
+
+  if (blocked) {
+    return <PrereqsMissingNote chart="Klio" />;
+  }
+
+  return (
+    <Box>
+      <Typography variant="caption" fontWeight={700} color="text.secondary">
+        Install with Helm
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+        The Klio chart is an OCI artifact, which the Headlamp App Catalog can&apos;t install yet.
+        Run the command below.
+      </Typography>
+      <CopyBlock label="Helm command" text={command} copiedMessage="Helm command copied" />
+      <FormControlLabel
+        sx={{ mt: 0.5 }}
+        control={
+          <Checkbox
+            size="small"
+            checked={prometheus}
+            onChange={event => setOverride(event.target.checked)}
+          />
+        }
+        label={
+          <Typography variant="caption">
+            Prometheus Operator is installed (ServiceMonitor)
+          </Typography>
+        }
+      />
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+        {override !== null
+          ? 'Set manually.'
+          : detected === 'present'
+          ? 'The ServiceMonitor API was found in the cluster.'
+          : detected === 'absent'
+          ? 'The ServiceMonitor API was not found, so the metrics ServiceMonitor is disabled.'
+          : "Couldn't check for the ServiceMonitor API, so the metrics ServiceMonitor is disabled."}
+      </Typography>
+    </Box>
+  );
+}
+
+/**
+ * Lets the user pick how to install a component: a `helm` command to run in a terminal (the
+ * default: no catalog to navigate, the namespace and required values are already in it) or the
+ * Headlamp App Catalog (no CLI needed, available in Headlamp Desktop).
+ */
+function InstallMethod({ command, catalog }: { command: string; catalog: React.ReactNode }) {
+  const [method, setMethod] = useState<'helm' | 'catalog'>('helm');
+  return (
+    <Box>
+      <ToggleButtonGroup
+        exclusive
+        fullWidth
+        size="small"
+        value={method}
+        aria-label="Install method"
+        onChange={(_event, value) => value && setMethod(value)}
+        sx={{ mb: 1 }}
+      >
+        <ToggleButton value="helm">Helm</ToggleButton>
+        <ToggleButton value="catalog">App Catalog</ToggleButton>
+      </ToggleButtonGroup>
+      {method === 'helm' ? (
+        <CopyBlock label="Helm command" text={command} copiedMessage="Helm command copied" />
+      ) : (
+        catalog
+      )}
+    </Box>
+  );
+}
+
+function PrereqsMissingNote({ chart }: { chart: string }) {
+  return (
+    <Typography variant="caption" color="text.secondary">
+      Install CloudNativePG and cert-manager first — the {chart} chart needs them to issue its TLS
+      certificates.
+    </Typography>
+  );
+}
+
 function PrereqList({
   items,
   namespace,
@@ -605,9 +762,10 @@ export function ComponentCards({
   operatorNamespace: string | null;
 }) {
   const openAppCatalog = useOpenAppCatalog();
-  // Barman Cloud requires both the operator and cert-manager (its chart issues TLS
-  // certificates), so its install action stays disabled until those are satisfied.
-  const barmanBlocked = !cnpgInstalled || !certManagerInstalled;
+  // Both backup plugins (Barman Cloud and Klio) require the operator and cert-manager (their
+  // charts issue TLS certificates), so their install actions stay disabled until those are
+  // satisfied.
+  const pluginPrereqsMissing = !cnpgInstalled || !certManagerInstalled;
   const [namespaces] = K8s.ResourceClasses.Namespace.useList();
   const namespaceExists = (name: string): boolean | null =>
     namespaces === null ? null : namespaces.some(ns => ns.getName() === name);
@@ -695,12 +853,17 @@ export function ComponentCards({
                   Installed
                 </Button>
               ) : (
-                <InstallButton
-                  startIcon={<Icon icon="mdi:cube-outline" />}
-                  onClick={() => openAppCatalog(CHARTS.cnpg)}
-                >
-                  Install CloudNativePG
-                </InstallButton>
+                <InstallMethod
+                  command={buildCnpgHelmInstall()}
+                  catalog={
+                    <InstallButton
+                      startIcon={<Icon icon="mdi:cube-outline" />}
+                      onClick={() => openAppCatalog(CHARTS.cnpg)}
+                    >
+                      Install CloudNativePG
+                    </InstallButton>
+                  }
+                />
               )}
               <LearnMoreRow docsUrl={DOC_URLS.cnpg} />
             </Box>
@@ -752,11 +915,6 @@ export function ComponentCards({
                   createdFor={CERT_MANAGER_CREATED_FOR}
                   customNamespaces={customNamespacesFor(CERT_MANAGER_CREATED_FOR, 'cert-manager')}
                 />
-                {/* Install-time guidance, so only shown to users who can install (same check as the
-                      Install buttons); AuthVisible hides its children when denied. */}
-                <AuthVisible item={K8s.ResourceClasses.Deployment} authVerb="create">
-                  <RequiredValuesNote values={'crds:\n  enabled: true'} />
-                </AuthVisible>
               </>
             )}
             <Box sx={{ mt: 'auto', pt: 2 }}>
@@ -765,12 +923,26 @@ export function ComponentCards({
                   Installed
                 </Button>
               ) : (
-                <InstallButton
-                  tooltip="Opens the official cert-manager chart in the Headlamp App Catalog (available in Headlamp Desktop)."
-                  onClick={() => openAppCatalog(CHARTS.certManager)}
-                >
-                  Install via App Catalog
-                </InstallButton>
+                <InstallMethod
+                  command={buildCertManagerHelmInstall()}
+                  catalog={
+                    <>
+                      {/* Install-time guidance, so only shown to users who can install (same check as
+                          the Install buttons); AuthVisible hides its children when denied. */}
+                      <AuthVisible item={K8s.ResourceClasses.Deployment} authVerb="create">
+                        <RequiredValuesNote values={'crds:\n  enabled: true'} />
+                      </AuthVisible>
+                      <Box sx={{ mt: 1 }}>
+                        <InstallButton
+                          tooltip="Opens the official cert-manager chart in the Headlamp App Catalog (available in Headlamp Desktop)."
+                          onClick={() => openAppCatalog(CHARTS.certManager)}
+                        >
+                          Install via App Catalog
+                        </InstallButton>
+                      </Box>
+                    </>
+                  }
+                />
               )}
               <LearnMoreRow docsUrl={DOC_URLS.certManager} />
             </Box>
@@ -820,20 +992,26 @@ export function ComponentCards({
                 <Button variant="outlined" disabled fullWidth startIcon={<Icon icon="mdi:check" />}>
                   Installed
                 </Button>
+              ) : pluginPrereqsMissing ? (
+                <PrereqsMissingNote chart="Barman Cloud" />
+              ) : pluginPrereqsMissing ? (
+                <PrereqsMissingNote chart="Barman Cloud" />
               ) : (
-                <InstallButton
-                  blocked={barmanBlocked}
-                  tooltip={
-                    barmanBlocked
-                      ? 'Install CloudNativePG and cert-manager first — the Barman Cloud chart needs them to issue its TLS certificates.'
-                      : operatorNamespace
-                      ? `Opens the official Barman Cloud plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
-                      : 'Opens the official Barman Cloud plugin chart in the Headlamp App Catalog.'
+                <InstallMethod
+                  command={buildBarmanHelmInstall(operatorNamespace)}
+                  catalog={
+                    <InstallButton
+                      tooltip={
+                        operatorNamespace
+                          ? `Opens the official Barman Cloud plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
+                          : 'Opens the official Barman Cloud plugin chart in the Headlamp App Catalog.'
+                      }
+                      onClick={() => openAppCatalog(CHARTS.barman)}
+                    >
+                      Install via App Catalog
+                    </InstallButton>
                   }
-                  onClick={() => openAppCatalog(CHARTS.barman)}
-                >
-                  Install via App Catalog
-                </InstallButton>
+                />
               )}
               <LearnMoreRow docsUrl={DOC_URLS.barman} />
             </Box>
@@ -883,19 +1061,10 @@ export function ComponentCards({
                   Installed
                 </Button>
               ) : (
-                <InstallButton
-                  blocked={barmanBlocked}
-                  tooltip={
-                    barmanBlocked
-                      ? 'Install CloudNativePG and cert-manager first — the Klio chart needs them to issue its TLS certificates.'
-                      : operatorNamespace
-                      ? `Opens the official Klio plugin chart in the Headlamp App Catalog. Install it into "${operatorNamespace}" — the same namespace as the operator.`
-                      : 'Opens the official Klio plugin chart in the Headlamp App Catalog.'
-                  }
-                  onClick={() => openAppCatalog(CHARTS.klio)}
-                >
-                  Install via App Catalog
-                </InstallButton>
+                <KlioHelmInstall
+                  blocked={pluginPrereqsMissing}
+                  operatorNamespace={operatorNamespace}
+                />
               )}
               <LearnMoreRow docsUrl={DOC_URLS.klio} />
             </Box>

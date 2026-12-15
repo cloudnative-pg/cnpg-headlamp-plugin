@@ -74,3 +74,4 @@ List and detail views for managing available Postgres operand images.
 
 - Installed CNPG CRDs and operator pod health
 - Detected CNPG-i plugins (e.g. Barman Cloud), with quick access to their logs
+- An installation guide for the operator, cert-manager and the Barman Cloud and Klio plugins. CloudNativePG, cert-manager and Barman Cloud can be installed with a copyable `helm` command (namespace and required values included, no `helm repo add` needed) or through the Headlamp App Catalog; Klio is installed with a `helm` command only, since its OCI chart can't be installed from the App Catalog
