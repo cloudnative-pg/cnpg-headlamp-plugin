@@ -56,32 +56,52 @@ type CreateTab = 'general' | 'retention' | 'yaml';
 
 type UpdateFn = (patch: Partial<KlioConfigCreateFormState>) => void;
 
-// `retention.latest` for one tier: how many of the most recent backups Klio keeps.
-// Empty leaves the policy unset; 0 disables retention (every backup is kept).
+// `retention.latest` and `retention.recoveryWindowDays` for one tier: how many of the most
+// recent backups Klio keeps, and how many days back it must be able to recover to.
+// The CRD allows at most one of them, so filling one disables the other. Empty leaves both
+// unset (every backup is kept); `latest: 0` is the same as unset.
 function RetentionField({
-  value,
-  onChange,
+  latest,
+  days,
+  onLatestChange,
+  onDaysChange,
   disabled,
   id,
 }: {
-  value: string;
-  onChange: (value: string) => void;
+  latest: string;
+  days: string;
+  onLatestChange: (value: string) => void;
+  onDaysChange: (value: string) => void;
   disabled?: boolean;
   id: string;
 }) {
   return (
-    <TextField
-      id={id}
-      margin="normal"
-      label="Backups to keep"
-      type="number"
-      inputProps={{ min: 0 }}
-      disabled={disabled}
-      value={value}
-      onChange={e => onChange(e.target.value)}
-      helperText="The most recent backups are kept. Leave empty or set 0 to keep every backup."
-      sx={{ maxWidth: 360 }}
-    />
+    <>
+      <TextField
+        id={id}
+        margin="normal"
+        label="Backups to keep"
+        type="number"
+        inputProps={{ min: 0 }}
+        disabled={disabled || days.trim() !== ''}
+        value={latest}
+        onChange={e => onLatestChange(e.target.value)}
+        helperText="The most recent backups are kept. Can't be combined with a recovery window. Leave empty or set 0 to keep every backup."
+        sx={{ maxWidth: 360, display: 'flex' }}
+      />
+      <TextField
+        id={`${id}-days`}
+        margin="normal"
+        label="Recovery window (days)"
+        type="number"
+        inputProps={{ min: 1 }}
+        disabled={disabled || latest.trim() !== ''}
+        value={days}
+        onChange={e => onDaysChange(e.target.value)}
+        helperText="Keeps the backups needed to recover to any point in time within this many days. Can't be combined with backups to keep. With neither set, every backup is kept."
+        sx={{ maxWidth: 360, display: 'flex' }}
+      />
+    </>
   );
 }
 
@@ -320,8 +340,10 @@ function RetentionTab({ state, update }: TabProps) {
         ) : (
           <RetentionField
             id="create-klioconfig-tier1-retention"
-            value={state.tier1RetentionLatest}
-            onChange={tier1RetentionLatest => update({ tier1RetentionLatest })}
+            latest={state.tier1RetentionLatest}
+            days={state.tier1RetentionDays}
+            onLatestChange={tier1RetentionLatest => update({ tier1RetentionLatest })}
+            onDaysChange={tier1RetentionDays => update({ tier1RetentionDays })}
           />
         )}
       </SectionBox>
@@ -360,9 +382,11 @@ function RetentionTab({ state, update }: TabProps) {
         </Typography>
         <RetentionField
           id="create-klioconfig-tier2-retention"
-          value={state.tier2RetentionLatest}
+          latest={state.tier2RetentionLatest}
+          days={state.tier2RetentionDays}
           disabled={!readOnly && !state.tier2EnableBackup && !state.tier2EnableRecovery}
-          onChange={tier2RetentionLatest => update({ tier2RetentionLatest })}
+          onLatestChange={tier2RetentionLatest => update({ tier2RetentionLatest })}
+          onDaysChange={tier2RetentionDays => update({ tier2RetentionDays })}
         />
       </SectionBox>
     </>

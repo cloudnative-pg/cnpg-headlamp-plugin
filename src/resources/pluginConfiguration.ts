@@ -6,6 +6,8 @@ export interface KlioRetentionPolicy {
   /** Number of most recent backups to keep. 0 disables retention (everything is kept), the
    *  same as leaving the policy unset. */
   latest?: number;
+  /** Keep the backups needed to recover to any point in time within this many days. */
+  recoveryWindowDays?: number;
   [otherProps: string]: any;
 }
 

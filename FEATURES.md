@@ -60,7 +60,7 @@ Manage the `ObjectStore` CRs backing the Barman Cloud plugin, with a "referring 
 
 ### Klio Client Configs (PluginConfiguration)
 
-- Create form with a picker for Klio Servers in the same namespace that fills in the server address, and a cert-manager option that issues the cluster's client certificate (Common Name `klio@<clusterName>`) from the CA the Klio Server form generated, mounting only the server CA's certificate. Uses the same name-conflict check and all-or-nothing creation as the Server form. Retention is set per tier as the number of latest backups to keep (Klio's `retention.latest`), and the detail page shows it in words (e.g. "Keep the latest 7 backups")
+- Create form with a picker for Klio Servers in the same namespace that fills in the server address, and a cert-manager option that issues the cluster's client certificate (Common Name `klio@<clusterName>`) from the CA the Klio Server form generated, mounting only the server CA's certificate. Uses the same name-conflict check and all-or-nothing creation as the Server form. Retention is set per tier as the number of latest backups to keep (Klio's `retention.latest`) or a recovery window in days (mutually exclusive) (`retention.recoveryWindowDays`), and the detail page shows it in words (e.g. "Keep a 30-day recovery window")
 
 ### Database objects
 
