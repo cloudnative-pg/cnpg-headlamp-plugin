@@ -15,6 +15,7 @@ import { Cluster } from '../../resources/cluster';
 import { BackupMethodFields, useBackupMethodState } from '../common/BackupMethodFields';
 import { RequiredLabel } from '../common/RequiredLabel';
 import { YamlPreview } from '../common/YamlPreview';
+import { defaultBackupName } from './defaultName';
 
 interface BackupFormState {
   namespace: string;
@@ -69,7 +70,10 @@ function BackupCreateForm({
   const [clusterKey, setClusterKey] = useState(
     initialCluster ? `${initialCluster.getNamespace()}/${initialCluster.getName()}` : ''
   );
-  const [name, setName] = useState('');
+  // null until the user edits the field, so the proposed name keeps following the selected cluster.
+  const [nameOverride, setNameOverride] = useState<string | null>(null);
+  // Fixed when the form opens, so the proposed name doesn't change on every render.
+  const [openedAt] = useState(() => new Date());
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // Set while the YamlPreview's "Edit" switch is on — takes precedence over the form-derived
@@ -80,6 +84,9 @@ function BackupCreateForm({
   const selectedCluster = clusters?.find(
     cluster => `${cluster.getNamespace()}/${cluster.getName()}` === clusterKey
   );
+
+  const name =
+    nameOverride ?? (selectedCluster ? defaultBackupName(selectedCluster.getName(), openedAt) : '');
 
   const methodState = useBackupMethodState(selectedCluster);
   const { method, pluginName, pluginParameters, target, hasAnyMethod } = methodState;
@@ -150,8 +157,7 @@ function BackupCreateForm({
         margin="normal"
         label={<RequiredLabel label="Name" required />}
         value={name}
-        onChange={e => setName(e.target.value)}
-        placeholder={selectedCluster ? `backup-${selectedCluster.getName()}` : undefined}
+        onChange={e => setNameOverride(e.target.value)}
       />
 
       <BackupMethodFields idPrefix="backup" selectedCluster={selectedCluster} state={methodState} />
