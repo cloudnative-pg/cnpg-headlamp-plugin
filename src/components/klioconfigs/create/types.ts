@@ -20,9 +20,12 @@ export interface KlioConfigCreateFormState {
   mode: KlioConfigMode;
   /** `retention.latest` per tier, as typed: '' leaves the policy unset. */
   tier1RetentionLatest: string;
+  /** `retention.recoveryWindowDays` per tier, as typed: '' leaves it unset. */
+  tier1RetentionDays: string;
   tier2EnableBackup: boolean;
   tier2EnableRecovery: boolean;
   tier2RetentionLatest: string;
+  tier2RetentionDays: string;
 }
 
 export function defaultKlioConfigFormState(): KlioConfigCreateFormState {
@@ -37,16 +40,26 @@ export function defaultKlioConfigFormState(): KlioConfigCreateFormState {
     clusterName: '',
     mode: 'standard',
     tier1RetentionLatest: '',
+    tier1RetentionDays: '',
     tier2EnableBackup: false,
     tier2EnableRecovery: false,
     tier2RetentionLatest: '',
+    tier2RetentionDays: '',
   };
 }
 
-/** `retention` for one tier: Klio keeps the `latest` N backups, and 0 disables retention
- *  (everything is kept), the same as leaving it unset. */
-function buildRetention(latest: string): { latest: number } | undefined {
-  return latest.trim() ? { latest: Number(latest) } : undefined;
+/** `retention` for one tier: Klio keeps the `latest` N backups or the backups needed to
+ *  recover within `recoveryWindowDays` (the CRD allows at most one). `latest: 0` disables
+ *  retention (everything is kept), the same as leaving it unset. */
+function buildRetention(
+  latest: string,
+  days: string
+): { latest?: number; recoveryWindowDays?: number } | undefined {
+  const retention = {
+    ...(latest.trim() && { latest: Number(latest) }),
+    ...(days.trim() && { recoveryWindowDays: Number(days) }),
+  };
+  return Object.keys(retention).length ? retention : undefined;
 }
 
 /** The address clients use for a Server in `namespace`: its Service is named after it, and
@@ -166,8 +179,8 @@ export function buildKlioConfigManifest(state: KlioConfigCreateFormState) {
   };
 
   // mode is immutable: read-only configs recover from Tier 2 only — no tier1, no tier2 backups.
-  const tier1Retention = buildRetention(state.tier1RetentionLatest);
-  const tier2Retention = buildRetention(state.tier2RetentionLatest);
+  const tier1Retention = buildRetention(state.tier1RetentionLatest, state.tier1RetentionDays);
+  const tier2Retention = buildRetention(state.tier2RetentionLatest, state.tier2RetentionDays);
   if (state.mode === 'read-only') {
     spec.tier2 = { enableRecovery: true, ...(tier2Retention && { retention: tier2Retention }) };
   } else {
@@ -220,10 +233,20 @@ export function deriveKlioConfigSummary(state: KlioConfigCreateFormState): KlioC
 }
 
 const NON_NEGATIVE_INT_PATTERN = /^(0|[1-9][0-9]*)$/;
+const POSITIVE_INT_PATTERN = /^[1-9][0-9]*$/;
 
-function checkRetention(latest: string, errors: string[], tier: string) {
+function checkRetention(latest: string, days: string, errors: string[], tier: string) {
   if (latest.trim() && !NON_NEGATIVE_INT_PATTERN.test(latest.trim())) {
     errors.push(`${tier} retention must be a whole number.`);
+  }
+  if (days.trim() && !POSITIVE_INT_PATTERN.test(days.trim())) {
+    errors.push(`${tier} recovery window must be a whole number of days, at least 1.`);
+  }
+  // The CRD allows at most one of `latest` and `recoveryWindowDays`.
+  if (latest.trim() && days.trim()) {
+    errors.push(
+      `${tier} retention can set either the backups to keep or a recovery window, not both.`
+    );
   }
 }
 
@@ -258,15 +281,15 @@ export function getKlioConfigValidationErrors(state: KlioConfigCreateFormState):
     errors.push('Cluster name is required.');
   }
   if (state.mode === 'read-only') {
-    if (state.tier1RetentionLatest.trim()) {
+    if (state.tier1RetentionLatest.trim() || state.tier1RetentionDays.trim()) {
       errors.push('Tier 1 is not allowed in read-only mode.');
     }
     if (state.tier2EnableBackup) {
       errors.push('Tier 2 backups are not allowed in read-only mode.');
     }
   } else {
-    checkRetention(state.tier1RetentionLatest, errors, 'Tier 1');
+    checkRetention(state.tier1RetentionLatest, state.tier1RetentionDays, errors, 'Tier 1');
   }
-  checkRetention(state.tier2RetentionLatest, errors, 'Tier 2');
+  checkRetention(state.tier2RetentionLatest, state.tier2RetentionDays, errors, 'Tier 2');
   return errors;
 }

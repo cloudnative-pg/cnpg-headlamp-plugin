@@ -69,6 +69,12 @@ describe('buildKlioConfigManifest', () => {
     });
   });
 
+  it('emits retention.recoveryWindowDays', () => {
+    expect(
+      buildKlioConfigManifest({ ...baseState(), tier1RetentionDays: '14' }).spec.tier1
+    ).toEqual({ retention: { recoveryWindowDays: 14 } });
+  });
+
   it('keeps 0 as an explicit "keep everything" policy', () => {
     expect(
       buildKlioConfigManifest({ ...baseState(), tier1RetentionLatest: '0' }).spec.tier1
@@ -190,6 +196,31 @@ describe('getKlioConfigValidationErrors', () => {
     });
     expect(errors).toContain('Tier 1 retention must be a whole number.');
     expect(errors).toContain('Tier 2 retention must be a whole number.');
+  });
+
+  it('rejects invalid recovery windows', () => {
+    const errors = getKlioConfigValidationErrors({
+      ...baseState(),
+      tier1RetentionDays: '1.5',
+      tier2RetentionDays: '-2',
+    });
+    expect(errors).toContain('Tier 1 recovery window must be a whole number of days, at least 1.');
+    expect(errors).toContain('Tier 2 recovery window must be a whole number of days, at least 1.');
+    expect(getKlioConfigValidationErrors({ ...baseState(), tier1RetentionDays: '0' })).toContain(
+      'Tier 1 recovery window must be a whole number of days, at least 1.'
+    );
+  });
+
+  it('rejects setting both latest and a recovery window', () => {
+    expect(
+      getKlioConfigValidationErrors({
+        ...baseState(),
+        tier2RetentionLatest: '3',
+        tier2RetentionDays: '14',
+      })
+    ).toContain(
+      'Tier 2 retention can set either the backups to keep or a recovery window, not both.'
+    );
   });
 });
 
