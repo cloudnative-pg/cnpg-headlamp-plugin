@@ -950,7 +950,7 @@ export function ComponentCards({
         </Card>
 
         {/* Barman Cloud plugin */}
-        <Card variant="outlined" sx={{ height: '100%' }}>
+        <Card id="install-barman-cloud" variant="outlined" sx={{ height: '100%' }}>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <CardHeader
               icon={<CircleIcon icon="mdi:cloud-upload-outline" />}
@@ -1018,7 +1018,7 @@ export function ComponentCards({
           </CardContent>
         </Card>
 
-        <Card variant="outlined" sx={{ height: '100%' }}>
+        <Card id="install-klio" variant="outlined" sx={{ height: '100%' }}>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <CardHeader
               icon={<CircleIcon icon="mdi:database" />}

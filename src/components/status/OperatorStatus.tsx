@@ -17,6 +17,7 @@ import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   getImageVersion,
   humanizePluginName,
@@ -698,12 +699,28 @@ export function OperatorStatus() {
   // During loading both show so skeletons don't flicker.
   const showStatus = loading || !nothingInstalled;
   const showInstall = true;
-  const [activeTab, setActiveTab] = useState<'status' | 'install'>('status');
+  // `?tab=install` lets other pages (e.g. the "not installed" alerts) deep-link straight to
+  // the Installation tab.
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const requestedTab = searchParams.get('tab');
+  // `?component=<id>` additionally scrolls to that component's card (id `install-<id>`).
+  const requestedComponent = searchParams.get('component');
+  const [activeTab, setActiveTab] = useState<'status' | 'install'>(
+    requestedTab === 'install' ? 'install' : 'status'
+  );
   useEffect(() => {
     if (!showStatus && activeTab !== 'install') {
       setActiveTab('install');
     }
   }, [showStatus, activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'install' || !requestedComponent) return;
+    document
+      .getElementById(`install-${requestedComponent}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [activeTab, requestedComponent]);
 
   const statusContent = (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

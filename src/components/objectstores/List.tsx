@@ -1,4 +1,4 @@
-import { Link, ResourceListView } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
+import { Link, Loader, ResourceListView } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import Button from '@mui/material/Button';
 import { ObjectStore } from '../../resources/objectStore';
 import { AuthDisabledButton } from '../common/AuthDisabledButton';
@@ -40,7 +40,13 @@ function ObjectStoreListTitle() {
 }
 
 export function ObjectStoresList() {
-  const [, listError] = ObjectStore.useList();
+  const [stores, listError] = ObjectStore.useList();
+
+  // Until the first response there's neither data nor an error, which would otherwise read as
+  // "installed" and flash the (empty) list before the 404 flips it to the not-installed box.
+  if (stores === null && !listError) {
+    return <Loader title="Loading ObjectStores" />;
+  }
 
   if (!barmanCloudCrdInstalled(listError)) {
     return <BarmanCloudNotInstalled title="ObjectStores" />;

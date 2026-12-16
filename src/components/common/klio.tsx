@@ -44,9 +44,11 @@ export function KlioNotInstalled({ title }: { title: string }) {
             component="button"
             underline="always"
             sx={{ mr: 1 }}
-            onClick={() => history.push(createRouteURL('CNPG Status'))}
+            onClick={() =>
+              history.push(`${createRouteURL('CNPG Status')}?tab=install&component=klio`)
+            }
           >
-            Operator status
+            Installation
           </Link>
         }
       >
