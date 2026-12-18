@@ -9,13 +9,16 @@ import {
   deriveSummary,
   getKlioBackupConfigErrors,
   getValidationErrors,
+  getValidationWarnings,
   initialFormStateFromSearch,
+  instanceCardDescription,
   instanceCardSelection,
   isStaleObjectStoreSelection,
   KLIO_PG_HBA_LINE,
   KLIO_PLUGIN_NAME,
   recoverySearch,
   suggestKlioConfig,
+  TWO_INSTANCE_PRESET,
   validateDryRun,
 } from './types';
 
@@ -260,7 +263,48 @@ describe('instanceCardSelection', () => {
     [2, 'custom'],
     [5, 'custom'],
   ])('maps %i instances to %s', (instances, expected) => {
-    expect(instanceCardSelection(instances)).toBe(expected);
+    expect(instanceCardSelection({ ...baseState(), instances })).toBe(expected);
+  });
+
+  it('selects the 2-instance card only while the preset is intact', () => {
+    const preset = { ...baseState(), ...TWO_INSTANCE_PRESET };
+    expect(instanceCardSelection(preset)).toBe('2');
+    expect(instanceCardSelection({ ...preset, syncDataDurability: 'required' })).toBe('custom');
+    expect(instanceCardSelection({ ...preset, syncFailoverQuorum: false })).toBe('custom');
+  });
+});
+
+describe('instanceCardDescription', () => {
+  it.each(['1', '2', '3', 'custom'] as const)('describes the %s card', selection => {
+    expect(instanceCardDescription(selection, baseState()).length).toBeGreaterThan(20);
+  });
+
+  it('mentions the instance count for a custom selection', () => {
+    expect(instanceCardDescription('custom', { ...baseState(), instances: 5 })).toContain('5');
+  });
+});
+
+describe('2-instance preset', () => {
+  it('builds ANY 1, preferred durability and failover quorum', () => {
+    const manifest = buildClusterManifest({ ...baseState(), ...TWO_INSTANCE_PRESET });
+    expect(manifest.spec.instances).toBe(2);
+    expect(manifest.spec.postgresql?.synchronous).toEqual({
+      method: 'any',
+      number: 1,
+      dataDurability: 'preferred',
+      failoverQuorum: true,
+    });
+  });
+
+  it('omits failoverQuorum when not requested', () => {
+    const manifest = buildClusterManifest(baseState());
+    expect(manifest.spec.postgresql?.synchronous).not.toHaveProperty('failoverQuorum');
+  });
+
+  it('does not warn about the 2-instance trade-off when the preset is used', () => {
+    expect(getValidationWarnings({ ...baseState(), ...TWO_INSTANCE_PRESET })).not.toEqual(
+      expect.arrayContaining([expect.stringContaining('With 2 instances')])
+    );
   });
 });
 
