@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import FormHelperText from '@mui/material/FormHelperText';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Select from '@mui/material/Select';
@@ -41,6 +42,7 @@ import {
   getValidationErrors,
   ImageSource,
   initialFormStateFromSearch,
+  instanceCardDescription,
   instanceCardSelection,
   isStaleObjectStoreSelection,
   KLIO_PG_HBA_LINE,
@@ -53,6 +55,7 @@ import {
   SyncDataDurability,
   SyncMethod,
   TablespaceRow,
+  TWO_INSTANCE_PRESET,
   validateDryRun,
 } from './types';
 
@@ -67,7 +70,7 @@ type UpdateFn = (patch: Partial<ClusterCreateFormState>) => void;
 // Small labeled cylinder diagrams for the instance shortcut cards (primary vs sync
 // standbys), per the wireframe — inline SVG with theme-derived colors so it stays
 // legible in both light and dark mode, no icon font.
-function InstanceDiagram({ kind }: { kind: 'single' | 'ha' | 'custom' }) {
+function InstanceDiagram({ kind }: { kind: 'single' | 'pair' | 'ha' | 'custom' }) {
   const theme = useTheme();
   const primary = theme.palette.primary.main;
   const soft = theme.palette.action.hover;
@@ -84,6 +87,34 @@ function InstanceDiagram({ kind }: { kind: 'single' | 'ha' | 'custom' }) {
         <text x="60" y="48" fontSize="9" textAnchor="middle" fill={text}>
           Primary
         </text>
+      </svg>
+    );
+  }
+  if (kind === 'pair') {
+    return (
+      <svg
+        width="120"
+        height="52"
+        viewBox="0 0 120 52"
+        role="img"
+        aria-label="Primary and one sync standby"
+      >
+        <g>
+          <ellipse cx="38" cy="10" rx="13" ry="5" fill={primary} />
+          <rect x="25" y="10" width="26" height="16" fill={soft} stroke={primary} />
+          <ellipse cx="38" cy="26" rx="13" ry="5" fill={paper} stroke={primary} />
+          <text x="38" y="40" fontSize="8" textAnchor="middle" fill={text}>
+            Primary
+          </text>
+        </g>
+        <g>
+          <ellipse cx="82" cy="10" rx="13" ry="5" fill={muted} />
+          <rect x="69" y="10" width="26" height="16" fill={paper} stroke={muted} />
+          <ellipse cx="82" cy="26" rx="13" ry="5" fill={paper} stroke={muted} />
+          <text x="82" y="40" fontSize="8" textAnchor="middle" fill={text}>
+            Standby
+          </text>
+        </g>
       </svg>
     );
   }
@@ -239,7 +270,7 @@ function GeneralTab({
 }: TabProps & { goToTab: (tab: CreateTab) => void }) {
   const [objectStores] = ObjectStore.useList({ namespace: state.namespace });
   const [pluginConfigurations] = PluginConfiguration.useList({ namespace: state.namespace });
-  const selection = instanceCardSelection(state.instances);
+  const selection = instanceCardSelection(state);
 
   // Keep the recovery ObjectStore valid against the stores that exist in the selected namespace
   // — e.g. after switching namespace, or a Recover link to a since-deleted store. The Select
@@ -316,6 +347,17 @@ function GeneralTab({
           </Button>
           <Button
             variant="outlined"
+            onClick={() => update(TWO_INSTANCE_PRESET)}
+            sx={cardSx(selection === '2')}
+          >
+            <InstanceDiagram kind="pair" />
+            <strong>2 — Cost-efficient HA</strong>
+            <Typography variant="caption" color="text.secondary">
+              Primary + 1 standby, quorum-protected failover
+            </Typography>
+          </Button>
+          <Button
+            variant="outlined"
             onClick={() => update({ instances: 3 })}
             sx={cardSx(selection === '3')}
           >
@@ -333,10 +375,13 @@ function GeneralTab({
             <InstanceDiagram kind="custom" />
             <strong>Custom ({state.instances})</strong>
             <Typography variant="caption" color="text.secondary">
-              Any count, e.g. 2 or 5
+              Any count, e.g. 5
             </Typography>
           </Button>
         </Box>
+        <Alert severity="info" sx={{ mt: 2 }}>
+          {instanceCardDescription(selection, state)}
+        </Alert>
       </SectionBox>
 
       <SectionBox headerProps={{ headerStyle: 'normal' }} title="Start from...">
@@ -812,8 +857,24 @@ function HATab({ state, update }: TabProps) {
                   <MenuItem value="required">required</MenuItem>
                   <MenuItem value="preferred">preferred</MenuItem>
                 </Select>
+                <FormHelperText>
+                  "required" blocks writes if no standby can confirm them; "preferred" keeps
+                  accepting writes without a synchronous standby.
+                </FormHelperText>
               </FormControl>
             </Box>
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={state.syncFailoverQuorum}
+                  onChange={e => update({ syncFailoverQuorum: e.target.checked })}
+                />
+              }
+              label="Failover quorum (only promote a standby proven to hold all acknowledged writes)"
+            />
+            <FormHelperText sx={{ ml: 4 }}>
+              Alpha feature in the operator; it requires synchronous replication.
+            </FormHelperText>
           </>
         )}
       </SectionBox>
