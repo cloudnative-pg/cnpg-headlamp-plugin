@@ -42,7 +42,12 @@ describe('buildClusterManifest', () => {
         instances: 3,
         storage: { size: '1Gi' },
         postgresql: {
-          synchronous: { method: 'any', number: 1, dataDurability: 'required' },
+          synchronous: {
+            method: 'any',
+            number: 1,
+            dataDurability: 'required',
+            failoverQuorum: true,
+          },
         },
       },
     });
@@ -283,13 +288,14 @@ describe('3-instance card', () => {
       method: 'any',
       number: 1,
       dataDurability: 'required',
+      failoverQuorum: true,
     });
   });
 
   it.each([
     { syncEnabled: false },
     { syncDataDurability: 'preferred' as const },
-    { syncFailoverQuorum: true },
+    { syncFailoverQuorum: false },
   ])('is not selected once the preset is changed by %o', patch => {
     expect(instanceCardSelection({ ...baseState(), ...patch })).toBe('custom');
   });
@@ -318,7 +324,7 @@ describe('2-instance preset', () => {
   });
 
   it('omits failoverQuorum when not requested', () => {
-    const manifest = buildClusterManifest(baseState());
+    const manifest = buildClusterManifest({ ...baseState(), syncFailoverQuorum: false });
     expect(manifest.spec.postgresql?.synchronous).not.toHaveProperty('failoverQuorum');
   });
 
@@ -343,7 +349,7 @@ describe('deriveSummary', () => {
       name: 'production-db',
       image: 'default',
       instances: '3',
-      replication: 'sync (any,1)',
+      replication: 'sync (any,1) + quorum',
       storage: '1Gi + WAL + 1 tbls',
       backup: 'Enabled (barman)',
       start: 'empty',

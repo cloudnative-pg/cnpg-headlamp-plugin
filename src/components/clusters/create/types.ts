@@ -129,7 +129,7 @@ export function defaultFormState(): ClusterCreateFormState {
     syncMethod: 'any',
     syncNumber: '1',
     syncDataDurability: 'required',
-    syncFailoverQuorum: false,
+    syncFailoverQuorum: true,
     storage: { size: '1Gi' },
     useWalStorage: false,
     walStorage: { size: '1Gi' },
@@ -234,7 +234,7 @@ export function instanceCardDescription(
     case '2':
       return 'One standby keeps a copy of your data. While it is unavailable (upgrade, node drain, crash), writes continue, but they can be lost if the primary also fails. To avoid this, use 3 instances, or set data durability to "required" in the HA tab (writes then pause while the standby is down).';
     case '3':
-      return 'Two standbys. Each write is confirmed by at least one before it succeeds, so a failover loses no committed data, and writes continue with one standby down. Recommended for production.';
+      return 'Two standbys. Each write is confirmed by at least one before it succeeds, so a failover loses no committed data, and writes continue with one standby down. The failover quorum holds back an automatic failover when it cannot prove that the new primary has every committed write. Recommended for production.';
     default:
       return `${Math.max(
         1,
@@ -259,7 +259,7 @@ export const TWO_INSTANCE_PRESET: Partial<ClusterCreateFormState> = {
 
 /**
  * The "3 instances" preset: a primary and two standbys, synchronous replication `ANY 1` with
- * "required" durability.
+ * "required" durability and the failover quorum check.
  */
 export const THREE_INSTANCE_PRESET: Partial<ClusterCreateFormState> = {
   instances: 3,
@@ -267,7 +267,7 @@ export const THREE_INSTANCE_PRESET: Partial<ClusterCreateFormState> = {
   syncMethod: 'any',
   syncNumber: '1',
   syncDataDurability: 'required',
-  syncFailoverQuorum: false,
+  syncFailoverQuorum: true,
 };
 
 function matchesPreset(
