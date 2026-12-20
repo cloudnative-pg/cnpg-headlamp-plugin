@@ -77,6 +77,9 @@ export interface ClusterCreateFormState {
   syncMethod: SyncMethod;
   syncNumber: string;
   syncDataDurability: SyncDataDurability;
+  // Quorum-based failover check (spec.postgresql.synchronous.failoverQuorum). Only meaningful
+  // together with synchronous replication, which the operator's webhook enforces.
+  syncFailoverQuorum: boolean;
   // Storage.
   storage: StorageConfiguration;
   useWalStorage: boolean;
@@ -126,6 +129,7 @@ export function defaultFormState(): ClusterCreateFormState {
     syncMethod: 'any',
     syncNumber: '1',
     syncDataDurability: 'required',
+    syncFailoverQuorum: true,
     storage: { size: '1Gi' },
     useWalStorage: false,
     walStorage: { size: '1Gi' },
@@ -215,14 +219,76 @@ export function isStaleObjectStoreSelection(
   return !!storeNames && !!selected && !storeNames.includes(selected);
 }
 
-// 1 / 3 shortcut cards vs. an arbitrary count edited in the HA tab.
-export type InstanceCardSelection = '1' | '3' | 'custom';
+// 1 / 2 / 3 shortcut cards vs. an arbitrary count edited in the HA tab.
+export type InstanceCardSelection = '1' | '2' | '3' | 'custom';
 
-export function instanceCardSelection(instances: number): InstanceCardSelection {
-  if (instances === 1) {
+// What each instance card means, shown under the cards once one is selected. The trade-offs are
+// spelled out here rather than in the short card captions, which have to stay scannable.
+export function instanceCardDescription(
+  selection: InstanceCardSelection,
+  state: ClusterCreateFormState
+): string {
+  switch (selection) {
+    case '1':
+      return 'No standby. If the pod or node fails, the database is down until it is recreated; if the volume is lost, so is the data. Use for development and testing.';
+    case '2':
+      return 'One standby keeps a copy of your data. While it is unavailable (upgrade, node drain, crash), writes continue, but they can be lost if the primary also fails. To avoid this, use 3 instances, or set data durability to "required" in the HA tab (writes then pause while the standby is down).';
+    case '3':
+      return 'Two standbys. Each write is confirmed by at least one before it succeeds, so a failover loses no committed data, and writes continue with one standby down. The failover quorum holds back an automatic failover when it cannot prove that the new primary has every committed write. Recommended for production.';
+    default:
+      return `${Math.max(
+        1,
+        Math.floor(state.instances) || 1
+      )} instances. Check synchronous replication in the HA tab: it determines whether a failover can lose data.`;
+  }
+}
+
+/**
+ * The "2 instances" preset: a primary and one standby, synchronous replication `ANY 1` with
+ * "preferred" durability (writes keep flowing if the standby is down) and the failover quorum
+ * check, which is what makes promoting the lone standby safe despite "preferred".
+ */
+export const TWO_INSTANCE_PRESET: Partial<ClusterCreateFormState> = {
+  instances: 2,
+  syncEnabled: true,
+  syncMethod: 'any',
+  syncNumber: '1',
+  syncDataDurability: 'preferred',
+  syncFailoverQuorum: true,
+};
+
+/**
+ * The "3 instances" preset: a primary and two standbys, synchronous replication `ANY 1` with
+ * "required" durability and the failover quorum check.
+ */
+export const THREE_INSTANCE_PRESET: Partial<ClusterCreateFormState> = {
+  instances: 3,
+  syncEnabled: true,
+  syncMethod: 'any',
+  syncNumber: '1',
+  syncDataDurability: 'required',
+  syncFailoverQuorum: true,
+};
+
+function matchesPreset(
+  state: ClusterCreateFormState,
+  preset: Partial<ClusterCreateFormState>
+): boolean {
+  return (Object.keys(preset) as (keyof ClusterCreateFormState)[]).every(
+    key => state[key] === preset[key]
+  );
+}
+
+// The 2 and 3 instance cards are selected only while the state matches their preset exactly; once
+// the HA tab tweaks it, it reads as "custom" so a card never claims a configuration it doesn't have.
+export function instanceCardSelection(state: ClusterCreateFormState): InstanceCardSelection {
+  if (state.instances === 1) {
     return '1';
   }
-  if (instances === 3) {
+  if (matchesPreset(state, TWO_INSTANCE_PRESET)) {
+    return '2';
+  }
+  if (matchesPreset(state, THREE_INSTANCE_PRESET)) {
     return '3';
   }
   return 'custom';
@@ -326,6 +392,7 @@ export function buildClusterManifest(state: ClusterCreateFormState) {
       method: state.syncMethod,
       number: Number(state.syncNumber) || 1,
       dataDurability: state.syncDataDurability,
+      ...(state.syncFailoverQuorum && { failoverQuorum: true }),
     };
   }
   const parameters = collectParameters(state);
@@ -575,7 +642,9 @@ export function deriveSummary(state: ClusterCreateFormState): ClusterSummary {
 
   const syncOn = state.syncEnabled && state.instances > 1;
   const replication = syncOn
-    ? `sync (${state.syncMethod},${Number(state.syncNumber) || 1})`
+    ? `sync (${state.syncMethod},${Number(state.syncNumber) || 1})${
+        state.syncFailoverQuorum ? ' + quorum' : ''
+      }`
     : 'async';
 
   const storage =
@@ -696,7 +765,7 @@ export function getValidationErrors(state: ClusterCreateFormState): string[] {
 
 export function getValidationWarnings(state: ClusterCreateFormState): string[] {
   const warnings: string[] = [];
-  if (state.instances === 2) {
+  if (state.instances === 2 && !matchesPreset(state, TWO_INSTANCE_PRESET)) {
     warnings.push(
       'With 2 instances, if the primary goes down there is no synchronous replica available until the second instance catches up. Consider 1 (no HA) or 3+ (HA) instead.'
     );
