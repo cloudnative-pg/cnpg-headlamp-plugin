@@ -4,7 +4,7 @@
 
 List and detail views, plus a guided creation form.
 
-- The creation form offers **1 / 2 / 3 instance** shortcut cards. The 2-instance card is a cost-efficient HA preset: a primary and one standby with synchronous replication `ANY 1`, `preferred` data durability and **failover quorum**, which are also editable in the form's HA tab
+- The creation form offers **1 / 2 / 3 instance** shortcut cards. The 2-instance card is a cost-efficient HA preset: a primary and one standby with synchronous replication `ANY 1`, `preferred` data durability and **failover quorum**, which are also editable in the form's HA tab. The 3-instance card restores `required` durability, and a box under the cards explains the trade-offs of the current choice
 
 - A cluster **status chip** driven only by the operator phase (green healthy, blue in progress such as switchover or upgrade, orange needs attention, red error), plus a separate **backup indicator** (WAL archiving and last backup) in the list and detail pages; both have tooltips explaining the reason and are readable in light and dark themes
 - Instance roles and synchronous replication warnings

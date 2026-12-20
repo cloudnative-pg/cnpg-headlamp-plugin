@@ -18,6 +18,7 @@ import {
   KLIO_PLUGIN_NAME,
   recoverySearch,
   suggestKlioConfig,
+  THREE_INSTANCE_PRESET,
   TWO_INSTANCE_PRESET,
   validateDryRun,
 } from './types';
@@ -271,6 +272,26 @@ describe('instanceCardSelection', () => {
     expect(instanceCardSelection(preset)).toBe('2');
     expect(instanceCardSelection({ ...preset, syncDataDurability: 'required' })).toBe('custom');
     expect(instanceCardSelection({ ...preset, syncFailoverQuorum: false })).toBe('custom');
+  });
+});
+
+describe('3-instance card', () => {
+  it('restores required durability after the 2-instance preset', () => {
+    const state = { ...baseState(), ...TWO_INSTANCE_PRESET, ...THREE_INSTANCE_PRESET };
+    expect(instanceCardSelection(state)).toBe('3');
+    expect(buildClusterManifest(state).spec.postgresql?.synchronous).toEqual({
+      method: 'any',
+      number: 1,
+      dataDurability: 'required',
+    });
+  });
+
+  it.each([
+    { syncEnabled: false },
+    { syncDataDurability: 'preferred' as const },
+    { syncFailoverQuorum: true },
+  ])('is not selected once the preset is changed by %o', patch => {
+    expect(instanceCardSelection({ ...baseState(), ...patch })).toBe('custom');
   });
 });
 

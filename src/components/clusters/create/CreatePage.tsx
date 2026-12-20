@@ -55,6 +55,7 @@ import {
   SyncDataDurability,
   SyncMethod,
   TablespaceRow,
+  THREE_INSTANCE_PRESET,
   TWO_INSTANCE_PRESET,
   validateDryRun,
 } from './types';
@@ -358,7 +359,7 @@ function GeneralTab({
           </Button>
           <Button
             variant="outlined"
-            onClick={() => update({ instances: 3 })}
+            onClick={() => update(THREE_INSTANCE_PRESET)}
             sx={cardSx(selection === '3')}
           >
             <InstanceDiagram kind="ha" />
