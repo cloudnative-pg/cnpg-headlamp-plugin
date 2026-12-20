@@ -1,6 +1,5 @@
 import { Icon } from '@iconify/react';
 import { K8s, Router } from '@kinvolk/headlamp-plugin/lib';
-import { apply } from '@kinvolk/headlamp-plugin/lib/ApiProxy';
 import { AuthVisible } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -27,11 +26,7 @@ import {
   buildCertManagerHelmInstall,
   buildCnpgHelmInstall,
 } from './helmInstall';
-import {
-  buildImageCatalogsKubectlApply,
-  fetchImageCatalogs,
-  IMAGE_CATALOGS_REPO_URL,
-} from './imageCatalogsInstall';
+import { buildImageCatalogsKubectlApply, IMAGE_CATALOGS_REPO_URL } from './imageCatalogsInstall';
 import { buildKlioHelmInstall, shouldEnablePrometheus } from './klioInstall';
 import { usePrometheusOperator } from './usePrometheusOperator';
 
@@ -753,83 +748,6 @@ function LearnMoreRow({ docsUrl }: { docsUrl: string }) {
 /** Label the official catalogs carry, used to tell whether they are already installed. */
 const CATALOG_PUBLISHER_LABEL = 'images.cnpg.io/publisher';
 
-/**
- * Installs (or refreshes) the official ClusterImageCatalogs from the CloudNativePG artifacts
- * repository, either directly from Headlamp or with a `kubectl apply -k` command.
- */
-function ImageCatalogsInstall({ blocked }: { blocked: boolean }) {
-  const { enqueueSnackbar } = useSnackbar();
-  const [installing, setInstalling] = useState(false);
-  const [method, setMethod] = useState<'headlamp' | 'kubectl'>('headlamp');
-
-  if (blocked) {
-    return (
-      <Typography variant="caption" color="text.secondary">
-        Install CloudNativePG first — it provides the ClusterImageCatalog resource.
-      </Typography>
-    );
-  }
-
-  const install = async () => {
-    setInstalling(true);
-    try {
-      // Download everything before touching the cluster, so a network failure applies nothing.
-      const catalogs = await fetchImageCatalogs();
-      for (const catalog of catalogs) {
-        // `apply` creates the catalog, or replaces it when it already exists.
-        await apply(catalog as Parameters<typeof apply>[0]);
-      }
-      enqueueSnackbar(`${catalogs.length} image catalogs installed`, { variant: 'success' });
-    } catch (err: unknown) {
-      enqueueSnackbar(err instanceof Error ? err.message : 'Failed to install image catalogs', {
-        variant: 'error',
-      });
-    } finally {
-      setInstalling(false);
-    }
-  };
-
-  return (
-    <Box>
-      <ToggleButtonGroup
-        exclusive
-        fullWidth
-        size="small"
-        value={method}
-        aria-label="Install method"
-        onChange={(_event, value) => value && setMethod(value)}
-        sx={{ mb: 1 }}
-      >
-        <ToggleButton value="headlamp">Headlamp</ToggleButton>
-        <ToggleButton value="kubectl">kubectl</ToggleButton>
-      </ToggleButtonGroup>
-      {method === 'kubectl' ? (
-        <CopyBlock
-          label="kubectl command"
-          text={buildImageCatalogsKubectlApply()}
-          copiedMessage="kubectl command copied"
-        />
-      ) : (
-        <>
-          <AuthDisabledButton
-            item={ClusterImageCatalog}
-            authVerb="create"
-            deniedMessage="You don't have permission to create ClusterImageCatalogs."
-          >
-            <Button variant="outlined" fullWidth disabled={installing} onClick={install}>
-              {installing ? 'Installing…' : 'Install image catalogs'}
-            </Button>
-          </AuthDisabledButton>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-            Downloads the catalogs from GitHub in your browser. Use the kubectl method if that is
-            blocked.
-          </Typography>
-        </>
-      )}
-    </Box>
-  );
-}
-
 function ImageCatalogsCard({
   cnpgInstalled,
   loading,
@@ -855,10 +773,20 @@ function ImageCatalogsCard({
           can pick an image by major version.
         </Typography>
         <Box sx={{ mt: 'auto', pt: 2 }}>
-          <ImageCatalogsInstall blocked={!cnpgInstalled} />
+          {cnpgInstalled ? (
+            <CopyBlock
+              label="kubectl command"
+              text={buildImageCatalogsKubectlApply()}
+              copiedMessage="kubectl command copied"
+            />
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              Install CloudNativePG first — it provides the ClusterImageCatalog resource.
+            </Typography>
+          )}
           {installed && (
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-              Already installed — running the install again refreshes them to the latest images.
+              Already installed — running the command again refreshes them to the latest images.
             </Typography>
           )}
           <LearnMoreRow docsUrl={DOC_URLS.imageCatalogs} />
