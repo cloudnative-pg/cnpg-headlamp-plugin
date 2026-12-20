@@ -18,6 +18,7 @@ import Typography from '@mui/material/Typography';
 import { useSnackbar } from 'notistack';
 import { useState } from 'react';
 import { useHistory } from 'react-router-dom';
+import { ClusterImageCatalog } from '../../resources/imageCatalog';
 import { AuthDisabledButton } from '../common/AuthDisabledButton';
 import { CnpgLogo } from '../common/CnpgLogo';
 import {
@@ -25,6 +26,7 @@ import {
   buildCertManagerHelmInstall,
   buildCnpgHelmInstall,
 } from './helmInstall';
+import { buildImageCatalogsKubectlApply, IMAGE_CATALOGS_REPO_URL } from './imageCatalogsInstall';
 import { buildKlioHelmInstall, shouldEnablePrometheus } from './klioInstall';
 import { usePrometheusOperator } from './usePrometheusOperator';
 
@@ -87,6 +89,7 @@ export const DOC_URLS = {
   certManager: 'https://cert-manager.io/docs/',
   barman: 'https://cloudnative-pg.github.io/plugin-barman-cloud/',
   klio: 'https://cloudnative-pg.io/klio/',
+  imageCatalogs: IMAGE_CATALOGS_REPO_URL,
 } as const;
 
 /** Pure check, kept outside the hook so it stays unit-testable without a cluster. */
@@ -742,6 +745,57 @@ function LearnMoreRow({ docsUrl }: { docsUrl: string }) {
   );
 }
 
+/** Label the official catalogs carry, used to tell whether they are already installed. */
+const CATALOG_PUBLISHER_LABEL = 'images.cnpg.io/publisher';
+
+function ImageCatalogsCard({
+  cnpgInstalled,
+  loading,
+}: {
+  cnpgInstalled: boolean;
+  loading: boolean;
+}) {
+  const [catalogs] = ClusterImageCatalog.useList();
+  const installed =
+    catalogs?.some(c => c.metadata?.labels?.[CATALOG_PUBLISHER_LABEL] === 'cnpg.io') ?? false;
+  return (
+    <Card id="install-image-catalogs" variant="outlined" sx={{ height: '100%' }}>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <CardHeader
+          icon={<CircleIcon icon="mdi:image-multiple-outline" />}
+          name="Image catalogs"
+          subtitle="Official PostgreSQL images"
+          installed={installed}
+          checking={loading || (cnpgInstalled && catalogs === null)}
+        />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          ClusterImageCatalogs for the minimal, standard and system PostgreSQL images, so clusters
+          can pick an image by major version.
+        </Typography>
+        <Box sx={{ mt: 'auto', pt: 2 }}>
+          {cnpgInstalled ? (
+            <CopyBlock
+              label="kubectl command"
+              text={buildImageCatalogsKubectlApply()}
+              copiedMessage="kubectl command copied"
+            />
+          ) : (
+            <Typography variant="caption" color="text.secondary">
+              Install CloudNativePG first — it provides the ClusterImageCatalog resource.
+            </Typography>
+          )}
+          {installed && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+              Already installed — running the command again refreshes them to the latest images.
+            </Typography>
+          )}
+          <LearnMoreRow docsUrl={DOC_URLS.imageCatalogs} />
+        </Box>
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ComponentCards({
   cnpgInstalled,
   certManagerInstalled,
@@ -1070,6 +1124,8 @@ export function ComponentCards({
             </Box>
           </CardContent>
         </Card>
+
+        <ImageCatalogsCard cnpgInstalled={cnpgInstalled} loading={loading} />
       </Box>
     </Box>
   );
