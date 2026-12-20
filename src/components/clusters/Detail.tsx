@@ -32,7 +32,7 @@ import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, Ref, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Redirect, useHistory, useParams } from 'react-router-dom';
 import { Backup } from '../../resources/backup';
 import { Cluster } from '../../resources/cluster';
@@ -333,7 +333,14 @@ function StatCard({
   );
 }
 
-function SummaryStrip({ cluster }: { cluster: Cluster }) {
+function SummaryStrip({
+  cluster,
+  onShowQuorum,
+}: {
+  cluster: Cluster;
+  /** Set only while failover quorum is active. */
+  onShowQuorum?: () => void;
+}) {
   const [pvcs] = K8s.ResourceClasses.PersistentVolumeClaim.useList({
     namespace: cluster.getNamespace(),
     labelSelector: `cnpg.io/cluster=${cluster.getName()}`,
@@ -371,6 +378,20 @@ function SummaryStrip({ cluster }: { cluster: Cluster }) {
           icon={<Icon icon="mdi:hexagon-multiple-outline" width={18} height={18} />}
           title="Status"
           value={<StatusChip status={cluster.phaseStatus} />}
+          adornment={
+            onShowQuorum && (
+              <Tooltip title="Failover quorum is active: a standby is promoted automatically only when it is certain that no confirmed write would be lost. Click for details.">
+                <IconButton
+                  aria-label="Failover quorum is active, show details"
+                  size="small"
+                  color="info"
+                  onClick={onShowQuorum}
+                >
+                  <Icon icon="mdi:shield-check-outline" width={20} height={20} />
+                </IconButton>
+              </Tooltip>
+            )
+          }
         />
       </Grid>
       <Grid item xs={12} sm={6} md={4} lg={2.4}>
@@ -960,12 +981,6 @@ function BackupStatusCard({ cluster }: { cluster: Cluster }) {
 function ClusterInfoCard({ cluster }: { cluster: Cluster }) {
   const labels = cluster.jsonData.metadata?.labels ?? {};
   const annotations = cluster.jsonData.metadata?.annotations ?? {};
-  // CNPG maintains at most one FailoverQuorum per Cluster, in the same namespace and under the
-  // same name, and deletes it as soon as quorum-based failover is switched off. So a 404 here is
-  // the ordinary "not enabled" case, not an error: the quorum rows are simply left out.
-  const [quorum] = FailoverQuorum.useGet(cluster.getName(), cluster.getNamespace(), {
-    cluster: cluster.cluster,
-  });
   const synchronous = cluster.spec.postgresql?.synchronous;
 
   // Name, namespace, creation date, primary, instances and storage are already in the page
@@ -1006,23 +1021,39 @@ function ClusterInfoCard({ cluster }: { cluster: Cluster }) {
         : 'N/A (single instance)',
     },
   ];
-  if (quorum) {
-    const standbyNames = quorum.standbyNames;
-    rows.push(
-      { name: 'Quorum Method', value: quorum.method ?? '-' },
-      { name: 'Sync Standbys Required', value: quorum.standbyNumber ?? '-' },
-      { name: 'Reporting Primary', value: quorum.primary ?? '-' },
-      {
-        name: 'Candidate Standbys',
-        value: standbyNames.length > 0 ? standbyNames.join(', ') : '-',
-      }
-    );
-  }
-
   return (
     <SectionBox title="Cluster Information">
       <InfoTable rows={rows} />
     </SectionBox>
+  );
+}
+
+// Renders its own Grid item, so a cluster without quorum leaves no empty cell on the Overview.
+function FailoverQuorumCard({
+  quorum,
+  cardRef,
+}: {
+  quorum: FailoverQuorum;
+  cardRef: Ref<HTMLDivElement>;
+}) {
+  const standbyNames = quorum.standbyNames;
+
+  return (
+    <Grid item xs={12} md={6} ref={cardRef}>
+      <SectionBox title="Failover Quorum">
+        <InfoTable
+          rows={[
+            { name: 'Method', value: quorum.method ?? '-' },
+            { name: 'Sync Standbys Required', value: quorum.standbyNumber ?? '-' },
+            { name: 'Reporting Primary', value: quorum.primary ?? '-' },
+            {
+              name: 'Candidate Standbys',
+              value: standbyNames.length > 0 ? standbyNames.join(', ') : '-',
+            },
+          ]}
+        />
+      </SectionBox>
+    </Grid>
   );
 }
 
@@ -1100,7 +1131,29 @@ function RecentEventsCard({ cluster, onViewAll }: { cluster: Cluster; onViewAll?
   );
 }
 
-function OverviewTab({ cluster }: { cluster: Cluster }) {
+function OverviewTab({
+  cluster,
+  quorum,
+  showQuorum,
+  onQuorumShown,
+}: {
+  cluster: Cluster;
+  quorum: FailoverQuorum | null;
+  showQuorum: boolean;
+  onQuorumShown: () => void;
+}) {
+  const quorumCardRef = useRef<HTMLDivElement>(null);
+
+  // An effect rather than scrolling on click: the click may come from another tab, in which case
+  // the card only exists once this tab has mounted.
+  useEffect(() => {
+    if (showQuorum) {
+      // A scroll rather than an anchor: the URL hash belongs to Headlamp's router.
+      quorumCardRef.current?.scrollIntoView({ behavior: 'smooth' });
+      onQuorumShown();
+    }
+  }, [showQuorum, onQuorumShown]);
+
   return (
     <Grid container spacing={2}>
       <Grid item xs={12} md={6}>
@@ -1115,6 +1168,7 @@ function OverviewTab({ cluster }: { cluster: Cluster }) {
       <Grid item xs={12} md={6}>
         <BackupStatusCard cluster={cluster} />
       </Grid>
+      {quorum && <FailoverQuorumCard quorum={quorum} cardRef={quorumCardRef} />}
     </Grid>
   );
 }
@@ -1962,6 +2016,12 @@ export function ClusterDetailView({
   const [cluster, clusterError] = Cluster.useGet(name, namespace, {
     cluster: clusterContext,
   });
+  // CNPG maintains at most one FailoverQuorum per Cluster, in the same namespace and under the
+  // same name, and deletes it as soon as quorum-based failover is switched off. So a 404 here is
+  // the ordinary "not enabled" case, not an error: the indicator and the card are simply left out.
+  const [quorum] = FailoverQuorum.useGet(name, namespace, { cluster: clusterContext });
+  const [showQuorum, setShowQuorum] = useState(false);
+  const onQuorumShown = useCallback(() => setShowQuorum(false), []);
 
   if (clusterError) {
     return (
@@ -2038,7 +2098,17 @@ export function ClusterDetailView({
         <ClusterHeaderActions cluster={cluster} />
       </Box>
 
-      <SummaryStrip cluster={cluster} />
+      <SummaryStrip
+        cluster={cluster}
+        onShowQuorum={
+          quorum
+            ? () => {
+                setActiveTab(0);
+                setShowQuorum(true);
+              }
+            : undefined
+        }
+      />
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <Tabs value={activeTab} onChange={(_, value) => setActiveTab(value)} variant="scrollable">
@@ -2060,7 +2130,14 @@ export function ClusterDetailView({
         </Tabs>
       </Box>
 
-      {activeTab === 0 && <OverviewTab cluster={cluster} />}
+      {activeTab === 0 && (
+        <OverviewTab
+          cluster={cluster}
+          quorum={quorum}
+          showQuorum={showQuorum}
+          onQuorumShown={onQuorumShown}
+        />
+      )}
       {activeTab === 1 && <InstancesTab cluster={cluster} />}
       {activeTab === 2 && <MetricsSection cluster={cluster} />}
       {activeTab === 3 && <LogsTab cluster={cluster} />}
