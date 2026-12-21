@@ -1,6 +1,6 @@
 {
   "name": "cnpg-headlamp-plugin",
-  "version": "0.1.9",
+  "version": "1.0.0",
   "description": "CloudNativePG Headlamp Plugin",
   "engines": {
     "node": ">=26"

@@ -68,7 +68,7 @@ kubectl apply -f https://raw.githubusercontent.com/cloudnative-pg/cnpg-headlamp-
 
 <!-- x-release-please-start-version -->
 
-To install a specific [released plugin version](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases), edit the `ghcr.io/cloudnative-pg/cnpg-headlamp-plugin:v0.1.9` image tag in the manifest.
+To install a specific [released plugin version](https://github.com/cloudnative-pg/cnpg-headlamp-plugin/releases), edit the `ghcr.io/cloudnative-pg/cnpg-headlamp-plugin:v1.0.0` image tag in the manifest.
 
 <!-- x-release-please-end -->
 

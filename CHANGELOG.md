@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.0.0 (2026-12-21)
+
+## What's Changed
+* docs: document supported CloudNativePG versions by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/214
+* docs: mention Klio support by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/215
+* fix(clusters): correct the explanation of the fork's backup risk by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/217
+* docs: bring CLAUDE.md and the deploy comment up to date by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/219
+* chore: apply prettier formatting by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/220
+* ci: check source formatting by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/221
+* docs: add a security policy by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/222
+* fix(klio): avoid a filename clash that breaks the build on macOS by @TamaraNocentini in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/227
+* feat(klio): drop the experimental notice by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/226
+* feat(clusters): choose which plugins a fork gets by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/224
+* feat(clusters): add a primary heartbeat to the detail page by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/225
+* chore(deps): update dependency cronstrue to v3.69.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/228
+* chore(deps): update ghcr.io/cloudnative-pg/klio docker tag to v0.1.2 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/229
+* refactor(clusters): stop copying plugins to forks by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/230
+* feat(status): offer helm commands in the installation guide by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/231
+* feat(status): link to installation tab by @TamaraNocentini in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/233
+* feat(backups): propose a default name for new backups by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/235
+* feat(klioconfigs): support recovery window retention by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/236
+* chore(deps): update dependency cronstrue to v3.70.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/237
+* chore(deps): update node.js to v26.15.1 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/238
+* feat(status): install the official image catalogs by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/240
+* chore(deps): update dependency cronstrue to v3.71.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/241
+* chore(deps): update dependency js-yaml to v5.6.1 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/242
+* feat(clusters): add a 2-instance preset to the create form by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/239
+* feat(clusters): make the failover quorum state easier to find by @TamaraNocentini in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/243
+* fix(deps): update dependency age-encryption to ^0.4.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/244
+* feat(klioservers): generate post-quantum encryption keys by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/245
+* chore(release): release as 1.0.0 by @leonardoce in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/246
+
+
+**Full Changelog**: https://github.com/cloudnative-pg/cnpg-headlamp-plugin/compare/v0.1.9...v1.0.0
+
 ## 0.1.9 (2026-12-13)
 
 ## What's Changed
