@@ -21,9 +21,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      # TODO: remove bump-minor-pre-major when in production. It prevents
-      #   release-please from bumping the major version on breaking changes.
-      #
       # github-release must run before release-pr: with changelog-type
       # "github", release-pr builds its changelog via GitHub's generate-notes
       # API, which requires the previous release's tag to already exist.
@@ -37,5 +34,4 @@ jobs:
           npx release-please release-pr \
             --token="${{ secrets.REPO_PAT }}" \
             --repo-url="${{ github.repository }}" \
-            --bump-minor-pre-major=true \
             --signoff "Peggie <info@cloudnative-pg.io>";

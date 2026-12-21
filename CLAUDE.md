@@ -66,7 +66,7 @@ These cost real debugging time — check here before re-deriving them:
 
 Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>[optional scope]: <description>`, e.g. `feat(clusters): add switchover action` or `fix: pin smoke-test's headlamp checkout to v0.45.0`. This is required, not just style — `release-please` (see `release-please-config.json`) parses commit types to decide version bumps and generate `CHANGELOG.md`, so a miscategorized type has a real effect on the next release.
 
-- Common types: `feat` (new user-facing functionality), `fix` (bug fix), `chore`, `docs`, `refactor`, `test`, `ci`, `build`. A breaking change adds `!` after the type/scope (e.g. `feat!:`) or a `BREAKING CHANGE:` footer. Before 1.0, `feat` and `fix` both bump the patch version and a breaking change bumps the minor one; from 1.0, `fix` bumps patch, `feat` minor and a breaking change major.
+- Common types: `feat` (new user-facing functionality), `fix` (bug fix), `chore`, `docs`, `refactor`, `test`, `ci`, `build`. A breaking change adds `!` after the type/scope (e.g. `feat!:`) or a `BREAKING CHANGE:` footer. `fix` bumps the patch version, `feat` the minor one and a breaking change the major one.
 - Scope (optional) is a short noun for the affected area, e.g. `(clusters)`, `(backups)`, `(ci)`.
 - Description is imperative mood, lowercase, no trailing period.
 - Body (optional, blank line after the subject) explains *why*, not a restatement of the diff.
