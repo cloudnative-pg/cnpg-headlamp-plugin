@@ -1,3 +1,4 @@
+import { Icon } from '@iconify/react';
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
@@ -6,13 +7,16 @@ import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import IconButton from '@mui/material/IconButton';
 import InputLabel from '@mui/material/InputLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import Select from '@mui/material/Select';
 import TextField from '@mui/material/TextField';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import { useSnackbar } from 'notistack';
 import { useState } from 'react';
 import {
   GENERATED_ENCRYPTION_KEY_PATH,
@@ -100,6 +104,17 @@ function GeneratedKeys({
 }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { enqueueSnackbar } = useSnackbar();
+
+  async function copyPublicKey(publicKey: string) {
+    try {
+      // `navigator.clipboard` is missing on plain HTTP, which also ends up in the catch.
+      await navigator.clipboard.writeText(publicKey);
+      enqueueSnackbar('Public key copied', { variant: 'success' });
+    } catch {
+      enqueueSnackbar('Could not copy to the clipboard', { variant: 'error' });
+    }
+  }
 
   async function generate() {
     setGenerating(true);
@@ -142,11 +157,25 @@ function GeneratedKeys({
             permanently unrecoverable. There is no key recovery mechanism.
           </Alert>
           <Typography variant="body2" sx={{ mt: 2 }}>
-            Public key: <code>{keys.recipient}</code>
+            Public key (shortened):{' '}
+            <code>
+              {keys.recipient.slice(0, 24)}…{keys.recipient.slice(-12)}
+            </code>
+            <Tooltip title="Copy full public key">
+              <IconButton
+                size="small"
+                aria-label="Copy full public key"
+                sx={{ ml: 0.5 }}
+                onClick={() => copyPublicKey(keys.recipient)}
+              >
+                <Icon icon="mdi:content-copy" width={16} height={16} />
+              </IconButton>
+            </Tooltip>
           </Typography>
           <TextField
             fullWidth
             multiline
+            maxRows={6}
             margin="normal"
             label="Identity"
             value={keys.identity}
