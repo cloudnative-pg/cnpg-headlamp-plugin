@@ -1,4 +1,4 @@
-import { armor, Encrypter, generateX25519Identity, identityToRecipient } from 'age-encryption';
+import { armor, Encrypter, generateHybridIdentity, identityToRecipient } from 'age-encryption';
 
 /** Key material for one Klio tier, generated in the browser. */
 export interface GeneratedKlioKeys {
@@ -20,14 +20,12 @@ function toHex(bytes: Uint8Array): string {
 
 /**
  * Browser-side equivalent of the Klio quickstart's
- * `age-keygen -o identity.txt` + `openssl rand -hex 32 | age -e -i identity.txt`.
- *
- * Deliberately X25519 rather than age-encryption's default `generateIdentity()`, which creates
- * a post-quantum hybrid identity: X25519 is what `age-keygen` and the Klio docs produce, and
- * what every Klio release can parse.
+ * `age-keygen -o identity.txt` + `openssl rand -hex 32 | age -e -i identity.txt`, except that
+ * the identity is a post-quantum hybrid one, as made by `age-keygen -pq`. Reading it needs
+ * age 1.3.0 or later.
  */
 export async function generateKlioEncryptionKeys(): Promise<GeneratedKlioKeys> {
-  const identity = await generateX25519Identity();
+  const identity = await generateHybridIdentity();
   const recipient = await identityToRecipient(identity);
   const key = toHex(crypto.getRandomValues(new Uint8Array(32)));
 

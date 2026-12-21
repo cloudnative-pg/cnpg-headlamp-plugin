@@ -6,12 +6,14 @@ describe('generateKlioEncryptionKeys', () => {
   it('produces an armored key file that the identity decrypts to a 32-byte hex key', async () => {
     const keys = await generateKlioEncryptionKeys();
 
-    expect(keys.recipient).toMatch(/^age1[0-9a-z]+$/);
+    expect(keys.recipient).toMatch(/^age1pq1[0-9a-z]+$/);
     expect(keys.identity).toContain(`# public key: ${keys.recipient}`);
     expect(keys.encryptionKey).toMatch(/^-----BEGIN AGE ENCRYPTED FILE-----/);
 
     // Same parsing Klio does: comment lines are skipped, the secret key line is the identity.
-    const secretKey = keys.identity.split('\n').find(line => line.startsWith('AGE-SECRET-KEY-1'));
+    const secretKey = keys.identity
+      .split('\n')
+      .find(line => line.startsWith('AGE-SECRET-KEY-PQ-1'));
     expect(secretKey).toBeDefined();
     const decrypter = new Decrypter();
     decrypter.addIdentity(secretKey!);
