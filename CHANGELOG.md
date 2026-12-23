@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-23)
+
+## What's Changed
+* chore(deps): update dependency kubernetes-sigs/headlamp to v0.47.0 by @renovate[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/248
+* fix(deps-dev): bump postcss-selector-parser from 7.1.6 to 7.2.1 by @dependabot[bot] in https://github.com/cloudnative-pg/cnpg-headlamp-plugin/pull/250
+
+
+**Full Changelog**: https://github.com/cloudnative-pg/cnpg-headlamp-plugin/compare/v1.0.0...v1.0.1
+
 ## 1.0.0 (2026-12-21)
 
 ## What's Changed
